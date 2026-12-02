@@ -88,7 +88,6 @@ static const unsigned int audio_core_list[] = {1, 2};
 /* set audio task affinity to core 0 & 1 & 2 & 3 */
 static const unsigned int audio_core_list[] = {0, 1, 2, 3};
 #endif /* OPLUS_ARCH_EXTENDS */
-static cpumask_t audio_cpu_map = CPU_MASK_NONE;
 static int cluster_first_cpu[MAX_CPU_CLUSTER] = {-1, };
 static struct dev_pm_qos_request *msm_audio_req = NULL;
 static bool kregister_pm_qos_latency_controls = false;
