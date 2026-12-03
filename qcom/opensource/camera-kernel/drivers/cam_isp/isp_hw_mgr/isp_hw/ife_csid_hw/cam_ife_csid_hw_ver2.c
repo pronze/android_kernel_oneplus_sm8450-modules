@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2020-2021, The Linux Foundation. All rights reserved.
- * Copyright (c) 2022-2023 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
 #include <linux/iopoll.h>
@@ -773,7 +773,7 @@ static int cam_ife_csid_ver2_rx_err_top_half(
 	}
 
 	if (csid_hw->rx_cfg.epd_supported &&
-		(th_payload->evt_status_arr[0] ==
+		(th_payload->evt_status_arr[0] == 
 			IFE_CSID_VER2_RX_CPHY_EOT_RECEPTION)) {
 		CAM_DBG(CAM_ISP, "CSID[%u] Rcvd Only ERROR_EOT for EPD sensor",
 			csid_hw->hw_intf->hw_idx);
