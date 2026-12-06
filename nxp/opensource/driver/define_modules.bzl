@@ -12,12 +12,12 @@ def define_modules(target, variant):
             "//soc-repo:{}/kernel/trace/qcom_ipc_logging".format(tv),
         ],
         "//build/qcom_build_extensions:qtisocrepo_false": [
-            "//msm-kernel:all_headers",
+            "//vendor/qcom:all_headers",
         ],
     })
     kernel_build = select({
         "//build/qcom_build_extensions:qtisocrepo_true": "//soc-repo:{}_base_kernel".format(tv),
-        "//build/qcom_build_extensions:qtisocrepo_false": "//msm-kernel:{}".format(tv),
+        "//build/qcom_build_extensions:qtisocrepo_false": "//vendor/qcom:{}".format(tv),
     })
     if target == "sun":
         deps += select({
@@ -27,8 +27,8 @@ def define_modules(target, variant):
     if target == "sun":
         copts.append("-DNFC_SECURE_PERIPHERAL_ENABLED")
         deps += [
-            "//vendor/qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers",
-            "//vendor/qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm".format(tv),
+            "//vendor/qcom/sm8450-modules/qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers",
+            "//vendor/qcom/sm8450-modules/qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm".format(tv),
         ]
 
     if target == "bengal":
@@ -44,8 +44,8 @@ def define_modules(target, variant):
         copts.append("-DCONFIG_NFC_BOB1")
         copts.append("-DNFC_SECURE_PERIPHERAL_ENABLED")
         deps += [
-            "//vendor/qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers",
-            "//vendor/qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm".format(tv),
+            "//vendor/qcom/sm8450-modules/qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers",
+            "//vendor/qcom/sm8450-modules/qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm".format(tv),
         ]
 
     if target == "chora":
