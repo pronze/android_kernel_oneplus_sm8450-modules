@@ -2098,7 +2098,7 @@ static int sde_connector_atomic_set_property(struct drm_connector *connector,
 #ifdef OPLUS_FEATURE_DISPLAY
 	case CONNECTOR_PROP_QSYNC_MIN_FPS:
 		if (oplus_adfr_is_support()) {
-			SDE_INFO("kVRR set qsync minfps dirty with %llu[%08X]\n", val, val);
+//			SDE_INFO("kVRR set qsync minfps dirty with %llu[%08X]\n", val, val);
 
 			/* minfps maybe disappear after state change, so handle it early */
 			if (oplus_adfr_handle_auto_mode(val)) {
