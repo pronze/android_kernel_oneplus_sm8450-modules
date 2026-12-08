@@ -13,6 +13,15 @@
 /* please just only include linux common head file to keep me pure */
 #include <linux/device.h>
 #include <linux/hrtimer.h>
+#include "oplus_display_private_api.h"
+
+enum oplus_adfr_log_level {
+	OPLUS_ADFR_LOG_LEVEL_NONE = 0,
+	OPLUS_ADFR_LOG_LEVEL_ERR = 1,
+	OPLUS_ADFR_LOG_LEVEL_WARN = 2,
+	OPLUS_ADFR_LOG_LEVEL_INFO = 3,
+	OPLUS_ADFR_LOG_LEVEL_DEBUG = 4,
+};
 
 enum oplus_vsync_mode {
 	OPLUS_DOUBLE_TE_VSYNC = 0,
@@ -92,6 +101,55 @@ struct oplus_te_refcount {
 	ktime_t start_timeline;						/* the irq enable timeline  */
 	ktime_t end_timeline;						/* the irq disable timeline */
 };
+
+/* log level config */
+extern unsigned int oplus_adfr_log_level;
+/* dynamic trace enable */
+extern unsigned int oplus_display_trace_enable;
+
+/* debug log */
+#define ADFR_ERR(fmt, arg...)	\
+	do {	\
+		if (oplus_adfr_log_level >= OPLUS_ADFR_LOG_LEVEL_ERR)	\
+			pr_err("[ADFR][ERR][%s:%d]"pr_fmt(fmt), __func__, __LINE__, ##arg);	\
+	} while (0)
+
+#define ADFR_WARN(fmt, arg...)	\
+	do {	\
+		if (oplus_adfr_log_level >= OPLUS_ADFR_LOG_LEVEL_WARN)	\
+			pr_warn("[ADFR][WARN][%s:%d]"pr_fmt(fmt), __func__, __LINE__, ##arg);	\
+	} while (0)
+
+#define ADFR_INFO(fmt, arg...)	\
+	do {	\
+		if (oplus_adfr_log_level >= OPLUS_ADFR_LOG_LEVEL_INFO)	\
+			pr_info("[ADFR][INFO][%s:%d]"pr_fmt(fmt), __func__, __LINE__, ##arg);	\
+	} while (0)
+
+#define ADFR_DEBUG(fmt, arg...)	\
+	do {	\
+		if ((oplus_adfr_log_level >= OPLUS_ADFR_LOG_LEVEL_DEBUG) && (oplus_dsi_log_type & OPLUS_DEBUG_LOG_ADFR))	\
+			pr_info("[ADFR][DEBUG][%s:%d]"pr_fmt(fmt), __func__, __LINE__, ##arg);	\
+	} while (0)
+
+/* debug trace */
+#define OPLUS_ADFR_TRACE_BEGIN(name)	\
+	do {	\
+		if (oplus_display_trace_enable & OPLUS_DISPLAY_ADFR_TRACE_ENABLE)	\
+			SDE_ATRACE_BEGIN(name);	\
+	} while (0)
+
+#define OPLUS_ADFR_TRACE_END(name)	\
+	do {	\
+		if (oplus_display_trace_enable & OPLUS_DISPLAY_ADFR_TRACE_ENABLE)	\
+			SDE_ATRACE_END(name);	\
+	} while (0)
+
+#define OPLUS_ADFR_TRACE_INT(name, value)	\
+	do {	\
+		if (oplus_display_trace_enable & OPLUS_DISPLAY_ADFR_TRACE_ENABLE)	\
+			SDE_ATRACE_INT(name, value);	\
+	} while (0)
 
 /* dynamic te detect */
 extern struct oplus_adfr_dynamic_te oplus_adfr_dynamic_te;
