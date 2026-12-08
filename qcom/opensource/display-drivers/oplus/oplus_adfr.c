@@ -93,6 +93,9 @@ struct oplus_adfr_dynamic_te oplus_adfr_dynamic_te = {0};
 extern int oplus_dsi_log_type;
 DEFINE_MUTEX(dynamic_te_lock);
 
+/* log level config */
+unsigned int oplus_adfr_log_level = OPLUS_ADFR_LOG_LEVEL_ERR;
+EXPORT_SYMBOL(oplus_adfr_log_level);
 /* --------------- adfr misc ---------------*/
 
 void oplus_adfr_init(void *panel_node)
@@ -102,15 +105,15 @@ void oplus_adfr_init(void *panel_node)
 	int rc = 0;
 	struct device_node *of_node = panel_node;
 
-	pr_info("kVRR oplus_adfr_init now.");
+	ADFR_INFO("kVRR oplus_adfr_init now.");
 
 	if (!of_node) {
-		pr_err("kVRR oplus_adfr_init: the param is null.");
+		ADFR_ERR("kVRR oplus_adfr_init: the param is null.");
 		return;
 	}
 
 	if (inited) {
-		pr_warn("kVRR adfr config = %#X already!", oplus_adfr_config);
+		ADFR_WARN("kVRR adfr config = %#X already!", oplus_adfr_config);
 		return;
 	}
 
@@ -139,13 +142,13 @@ void oplus_adfr_init(void *panel_node)
 
 	inited = true;
 
-	pr_info("kVRR adfr config = %#X, adfr compatibility mode = %d\n", oplus_adfr_config, oplus_adfr_compatibility_mode);
+    ADFR_INFO("kVRR adfr config = %#X, adfr compatibility mode = %d\n", oplus_adfr_config, oplus_adfr_compatibility_mode);
 }
 
 ssize_t oplus_adfr_get_debug(struct kobject *obj,
 	struct kobj_attribute *attr, char *buf)
 {
-	pr_err("kVRR get adfr config %#X debug %#X \n", oplus_adfr_config, oplus_adfr_debug);
+	ADFR_ERR("kVRR get adfr config %#X debug %#X \n", oplus_adfr_config, oplus_adfr_debug);
 	return sprintf(buf, "debug:0x%08X config:0x%08X auto_mode:0x%08X fakeframe:0x%08X auto_minfps:0x%08X auto_counter:%llu\n",
 		oplus_adfr_debug, oplus_adfr_config, oplus_adfr_auto_mode, oplus_adfr_auto_fakeframe, oplus_adfr_auto_min_fps, oplus_adfr_auto_update_counter);
 }
@@ -154,7 +157,7 @@ ssize_t oplus_adfr_set_debug(struct kobject *obj,
 	struct kobj_attribute *attr, const char *buf, size_t count)
 {
 	sscanf(buf, "%u", &oplus_adfr_debug);
-	pr_err("kVRR get adfr config %#X debug %#X \n", oplus_adfr_config, oplus_adfr_debug);
+	ADFR_ERR("kVRR get adfr config %#X debug %#X \n", oplus_adfr_config, oplus_adfr_debug);
 
 	return count;
 }
@@ -216,7 +219,7 @@ static void oplus_adfr_thread_priority_worker(struct kthread_work *work)
 	param.sched_priority = 16;
 	ret = sched_setscheduler(task, SCHED_FIFO, &param);
 	if (ret)
-		pr_warn("pid:%d name:%s priority update failed: %d\n",
+		ADFR_WARN("pid:%d name:%s priority update failed: %d\n",
 			current->tgid, task->comm, ret);
 }
 
@@ -261,7 +264,7 @@ int oplus_adfr_thread_create(void *msm_priv, void *msm_ddev, void *msm_dev)
 			return -EINVAL;
 		}
 	}
-	pr_info("kVRR adfr thread create successfully\n");
+	ADFR_INFO("kVRR adfr thread create successfully\n");
 
 	return 0;
 }
@@ -289,14 +292,14 @@ int oplus_adfr_handle_qsync_mode_minfps(u32 propval)
 	int handled = 0;
 	SDE_INFO("kVRR update qsync mode minfps %u[%08X]\n", propval, propval);
 
-	SDE_ATRACE_BEGIN("oplus_adfr_handle_qsync_mode_minfps");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_handle_qsync_mode_minfps");
 
 	oplus_adfr_qsync_mode_minfps_updated = true;
 	oplus_adfr_qsync_mode_minfps = propval;
 	handled = 1;
 
-	SDE_ATRACE_INT("oplus_adfr_qsync_mode_minfps", oplus_adfr_qsync_mode_minfps);
-	SDE_ATRACE_END("oplus_adfr_handle_qsync_mode_minfps");
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_qsync_mode_minfps", oplus_adfr_qsync_mode_minfps);
+	OPLUS_ADFR_TRACE_END("oplus_adfr_handle_qsync_mode_minfps");
 
 	SDE_INFO("kVRR qsync mode minfps %u[%d]\n",
 		oplus_adfr_qsync_mode_minfps, oplus_adfr_qsync_mode_minfps_updated);
@@ -424,7 +427,7 @@ void sde_encoder_adfr_prepare_commit(void *crt, void *enc, void *conn) {
 	*/
 	if (!crt && !enc && !conn) {
 		need_deferred_fakeframe = false;
-		/* SDE_ATRACE_INT("need_deferred_fakeframe", need_deferred_fakeframe); */
+		/* OPLUS_ADFR_TRACE_INT("need_deferred_fakeframe", need_deferred_fakeframe); */
 		return;
 	}
 
@@ -469,7 +472,7 @@ void sde_encoder_adfr_prepare_commit(void *crt, void *enc, void *conn) {
 	/* before commit send a fakeframe to triger the panel flush
 	* but if pre-frame is pending, ignore this time
 	* because pre-frame is a real frame, Not Need fakeframe
-	* SDE_ATRACE_INT("frame_pending", sde_crtc_frame_pending(sde_enc->crtc));
+	* OPLUS_ADFR_TRACE_INT("frame_pending", sde_crtc_frame_pending(sde_enc->crtc));
 	*/
 	if ((sde_crtc_frame_pending(crtc) == 0)) {
 		sde_encoder_adfr_trigger_fakeframe(enc);
@@ -486,7 +489,7 @@ void sde_encoder_adfr_kickoff(void *crt, void *enc, void *conn) {
 		return;
 	}
 
-	/* SDE_ATRACE_INT("need_deferred_fakeframe", need_deferred_fakeframe); */
+	/* OPLUS_ADFR_TRACE_INT("need_deferred_fakeframe", need_deferred_fakeframe); */
 	if (!need_deferred_fakeframe) {
 		/* SDE_ERROR("kVRR sde_encoder_adfr_kickoff skip, need_deferred_fakeframe is false."); */
 		return;
@@ -601,8 +604,8 @@ int oplus_adfr_adjust_tearcheck_for_dynamic_qsync(void *sde_phys_enc)
 		return ret;
 	}
 
-	SDE_ATRACE_BEGIN("adjust_tearcheck_for_qsync");
-	SDE_ATRACE_INT("frame_state", atomic_read(&phys_enc->frame_state));
+	OPLUS_ADFR_TRACE_BEGIN("adjust_tearcheck_for_qsync");
+	OPLUS_ADFR_TRACE_INT("frame_state", atomic_read(&phys_enc->frame_state));
 	SDE_DEBUG("frame_state = %d\n", atomic_read(&phys_enc->frame_state));
 
 	/* this time maybe remain in qsync window, so shrink qsync window */
@@ -616,7 +619,7 @@ int oplus_adfr_adjust_tearcheck_for_dynamic_qsync(void *sde_phys_enc)
 	}
 
 	if(phys_enc->current_sync_threshold_start != tc_cfg.sync_threshold_start) {
-		SDE_ATRACE_BEGIN("update_qsync");
+		OPLUS_ADFR_TRACE_BEGIN("update_qsync");
 
 		if (phys_enc->has_intf_te &&
 			phys_enc->hw_intf->ops.update_tearcheck)
@@ -630,12 +633,12 @@ int oplus_adfr_adjust_tearcheck_for_dynamic_qsync(void *sde_phys_enc)
 		/* trigger AP update qsync flush */
 		sde_conn->qsync_updated = true;
 
-		SDE_ATRACE_END("update_qsync");
+		OPLUS_ADFR_TRACE_END("update_qsync");
 	}
 
 	SDE_DEBUG("kVRR threshold_lines %d\n", phys_enc->current_sync_threshold_start);
-	SDE_ATRACE_INT("threshold_lines", phys_enc->current_sync_threshold_start);
-	SDE_ATRACE_END("adjust_tearcheck_for_qsync");
+	OPLUS_ADFR_TRACE_INT("threshold_lines", phys_enc->current_sync_threshold_start);
+	OPLUS_ADFR_TRACE_END("adjust_tearcheck_for_qsync");
 
 	return ret;
 }
@@ -682,7 +685,7 @@ int dsi_display_qsync_update_min_fps(void *dsi_display, void *dsi_params)
 	}
 
 	/* allow qsync off but update qsync min fps only */
-	SDE_ATRACE_BEGIN("dsi_display_qsync_update_min_fps");
+	OPLUS_ADFR_TRACE_BEGIN("dsi_display_qsync_update_min_fps");
 
 	mutex_lock(&display->display_lock);
 
@@ -690,7 +693,7 @@ int dsi_display_qsync_update_min_fps(void *dsi_display, void *dsi_params)
 		/* send the commands to updaet qsync min fps */
 		rc = dsi_panel_send_qsync_min_fps_dcs(display->panel, i, params->qsync_dynamic_min_fps);
 		if (rc) {
-			DSI_ERR("kVRR fail qsync UPDATE cmds rc:%d\n", rc);
+			ADFR_ERR("kVRR fail qsync UPDATE cmds rc:%d\n", rc);
 			goto exit;
 		}
 	}
@@ -699,7 +702,7 @@ exit:
 	SDE_EVT32(params->qsync_mode, params->qsync_dynamic_min_fps, rc);
 	mutex_unlock(&display->display_lock);
 
-	SDE_ATRACE_END("dsi_display_qsync_update_min_fps");
+	OPLUS_ADFR_TRACE_END("dsi_display_qsync_update_min_fps");
 
 	return rc;
 }
@@ -721,21 +724,21 @@ int dsi_display_qsync_restore(void *dsi_display)
 						  display->current_qsync_dynamic_min_fps;
 
 	if (!params.qsync_update) {
-		DSI_DEBUG("kVRR %s:INFO: qsync status is clean.\n", __func__);
+		ADFR_DEBUG("kVRR %s:INFO: qsync status is clean.\n", __func__);
 		return 0;
 	}
 
 	params.qsync_mode = display->current_qsync_mode;
 	params.qsync_dynamic_min_fps = display->current_qsync_dynamic_min_fps;
 
-	SDE_ATRACE_BEGIN("dsi_display_qsync_restore");
+	OPLUS_ADFR_TRACE_BEGIN("dsi_display_qsync_restore");
 
-	DSI_INFO("kVRR qsync restore mode %d minfps %d \n",
+	ADFR_INFO("kVRR qsync restore mode %d minfps %d \n",
 	         params.qsync_mode, params.qsync_dynamic_min_fps);
 	rc = dsi_display_pre_commit(display, &params);
 	SDE_EVT32(params.qsync_mode, params.qsync_dynamic_min_fps, rc);
 
-	SDE_ATRACE_END("dsi_display_qsync_restore");
+	OPLUS_ADFR_TRACE_END("dsi_display_qsync_restore");
 
 	return rc;
 }
@@ -747,22 +750,22 @@ int dsi_display_send_fakeframe(void *disp)
 	int i, rc = 0;
 
 	if (!display) {
-		pr_err("kVRR Invalid params\n");
+		ADFR_ERR("kVRR Invalid params\n");
 		return -EINVAL;
 	}
 
-	SDE_ATRACE_BEGIN("dsi_display_send_fakeframe");
+	OPLUS_ADFR_TRACE_BEGIN("dsi_display_send_fakeframe");
 	display_for_each_ctrl(i, display) {
 		/* send the commands to simulate a frame transmission */
 		rc = dsi_panel_send_fakeframe_dcs(display->panel, i);
 		if (rc) {
-			DSI_ERR("kVRR fail fake frame cmds rc:%d\n", rc);
+			ADFR_ERR("kVRR fail fake frame cmds rc:%d\n", rc);
 			goto exit;
 		}
 	}
 
 exit:
-	SDE_ATRACE_END("dsi_display_send_fakeframe");
+	OPLUS_ADFR_TRACE_END("dsi_display_send_fakeframe");
 	SDE_EVT32(rc);
 
 	return rc;
@@ -781,7 +784,7 @@ enum hrtimer_restart oplus_adfr_dynamic_te_timer_handler(struct hrtimer *timer)
 	/* update report rate if enter idle mode */
 	oplus_adfr_dynamic_te.refresh_rate = 120/(oplus_adfr_auto_min_fps + 1);
 	if (oplus_adfr_dynamic_te.config == OPLUS_ADFR_DYNAMIC_TE_ENABLE_WITCH_LOG) {
-		DSI_INFO("kVRR dynamic te: enter idle mode, refresh_rate=%d\n", oplus_adfr_dynamic_te.refresh_rate);
+		ADFR_INFO("kVRR dynamic te: enter idle mode, refresh_rate=%d\n", oplus_adfr_dynamic_te.refresh_rate);
 	}
 
 	return HRTIMER_NORESTART;
@@ -962,12 +965,12 @@ irqreturn_t oplus_adfr_dynamic_te_handler(int irq, void *data)
 
 log:
 		if (oplus_adfr_dynamic_te.config == OPLUS_ADFR_DYNAMIC_TE_ENABLE_WITCH_LOG) {
-			DSI_INFO("kVRR dynamic te: temp_refresh_rate=%d\n", temp_refresh_rate);
+			ADFR_INFO("kVRR dynamic te: temp_refresh_rate=%d\n", temp_refresh_rate);
 			/* print key information every te interval */
-			DSI_INFO("kVRR dynamic te: last_te_timestamp=%lu, current_te_timestamp=%lu, refresh_rate=%d\n",
+			ADFR_INFO("kVRR dynamic te: last_te_timestamp=%lu, current_te_timestamp=%lu, refresh_rate=%d\n",
 				oplus_adfr_dynamic_te.last_te_timestamp, oplus_adfr_dynamic_te.current_te_timestamp,
 					oplus_adfr_dynamic_te.refresh_rate);
-			DSI_INFO("kVRR hactive=%d,vactive=%d,fps=%d,h_skew=%d,auto_mode=%d,auto_minfps=%d,sw_fps=%d,fakeframe=%d,idle_mode=%d,qsync_mode=%d,qsync_minfps=%d\n",
+			ADFR_INFO("kVRR hactive=%d,vactive=%d,fps=%d,h_skew=%d,auto_mode=%d,auto_minfps=%d,sw_fps=%d,fakeframe=%d,idle_mode=%d,qsync_mode=%d,qsync_minfps=%d\n",
 					timing.h_active, timing.v_active, timing.refresh_rate, timing.h_skew,
 						oplus_adfr_auto_mode, oplus_adfr_auto_min_fps, oplus_adfr_auto_sw_fps,
 							oplus_adfr_auto_fakeframe, oplus_adfr_idle_mode, display->current_qsync_mode,
@@ -988,18 +991,18 @@ void oplus_adfr_register_dynamic_te_irq(void *dsi_display)
 
 	pdev = display->pdev;
 	if (!pdev) {
-		DSI_ERR("invalid platform device\n");
+		ADFR_ERR("invalid platform device\n");
 		return;
 	}
 
 	dev = &pdev->dev;
 	if (!dev) {
-		DSI_ERR("invalid device\n");
+		ADFR_ERR("invalid device\n");
 		return;
 	}
 
 	if (display->trusted_vm_env) {
-		DSI_INFO("GPIO's are not enabled in trusted VM\n");
+		ADFR_INFO("GPIO's are not enabled in trusted VM\n");
 		return;
 	}
 
@@ -1018,19 +1021,19 @@ void oplus_adfr_register_dynamic_te_irq(void *dsi_display)
 			      IRQF_TRIGGER_RISING | IRQF_ONESHOT,
 			      "DYNAMIC_TE_GPIO", display);
 	if (rc) {
-		DSI_ERR("dynamic TE request_irq failed rc:%d\n", rc);
+		ADFR_ERR("dynamic TE request_irq failed rc:%d\n", rc);
 		irq_clear_status_flags(dynamic_te_irq, IRQ_DISABLE_UNLAZY);
 		goto error;
 	}
 
 	disable_irq(dynamic_te_irq);
 
-	DSI_DEBUG("kVRR register dynamic te irq successfully\n");
+	ADFR_DEBUG("kVRR register dynamic te irq successfully\n");
 
 	return;
 
 error:
-	DSI_WARN("Unable to register for dynamic TE IRQ\n");
+	ADFR_WARN("Unable to register for dynamic TE IRQ\n");
 }
 
 ssize_t oplus_adfr_get_dynamic_te(struct kobject *obj,
@@ -1041,17 +1044,17 @@ ssize_t oplus_adfr_get_dynamic_te(struct kobject *obj,
 	int refresh_rate = 0;
 
 	if (display == NULL) {
-		DSI_ERR("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -EINVAL;
 	}
 
 	if (display->panel == NULL) {
-		DSI_ERR("%s error :NULL panel", __func__);
+		ADFR_ERR("%s error :NULL panel", __func__);
 		return -EINVAL;
 	}
 
 	if (display->panel->cur_mode == NULL) {
-		DSI_ERR("%s error :NULL cur_mode", __func__);
+		ADFR_ERR("%s error :NULL cur_mode", __func__);
 		return -EINVAL;
 	}
 
@@ -1074,7 +1077,7 @@ ssize_t oplus_adfr_get_dynamic_te(struct kobject *obj,
 
 	if (!strcmp(display->display_type, "primary")) {
 		refresh_rate = oplus_adfr_dynamic_te.refresh_rate;
-		DSI_INFO("kVRR dynamic te refresh rate is %d\n", refresh_rate);
+		ADFR_INFO("kVRR dynamic te refresh rate is %d\n", refresh_rate);
 	}
 	if (!strcmp(display->display_type, "secondary")) {
 		timing = display->panel->cur_mode->timing;
@@ -1091,17 +1094,17 @@ ssize_t oplus_adfr_set_dynamic_te(struct kobject *obj,
 	int config = 0;
 
 	if (display == NULL) {
-		DSI_ERR("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -EINVAL;
 	}
 
 	if (display->panel == NULL) {
-		DSI_ERR("%s error :NULL panel", __func__);
+		ADFR_ERR("%s error :NULL panel", __func__);
 		return -EINVAL;
 	}
 
 	if (!gpio_is_valid(display->panel->dynamic_te_gpio)) {
-		DSI_ERR("invalid dynamic te gpio\n");
+		ADFR_ERR("invalid dynamic te gpio\n");
 		return count;
 	}
 
@@ -1112,10 +1115,10 @@ ssize_t oplus_adfr_set_dynamic_te(struct kobject *obj,
 
 	if (oplus_adfr_dynamic_te.config != OPLUS_ADFR_DYNAMIC_TE_DISABLE) {
 		enable_irq(dynamic_te_irq);
-		DSI_INFO("kVRR dynamic te detect enable\n");
+		ADFR_INFO("kVRR dynamic te detect enable\n");
 	} else {
 		disable_irq(dynamic_te_irq);
-		DSI_INFO("kVRR dynamic te detect disable\n");
+		ADFR_INFO("kVRR dynamic te detect disable\n");
 	}
 
 	return count;
@@ -1129,17 +1132,17 @@ int oplus_display_set_dynamic_te(void *buf)
 	uint32_t config = *buf_temp;
 
 	if (display == NULL) {
-		DSI_ERR("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -EINVAL;
 	}
 
 	if (display->panel == NULL) {
-		DSI_ERR("%s error :NULL panel", __func__);
+		ADFR_ERR("%s error :NULL panel", __func__);
 		return -EINVAL;
 	}
 
 	if (!gpio_is_valid(display->panel->dynamic_te_gpio)) {
-		DSI_ERR("invalid dynamic te gpio\n");
+		ADFR_ERR("invalid dynamic te gpio\n");
 		return -EINVAL;
 	}
 
@@ -1149,10 +1152,10 @@ int oplus_display_set_dynamic_te(void *buf)
 
 	if (oplus_adfr_dynamic_te.config != OPLUS_ADFR_DYNAMIC_TE_DISABLE) {
 		enable_irq(dynamic_te_irq);
-		DSI_INFO("kVRR dynamic te detect enable\n");
+		ADFR_INFO("kVRR dynamic te detect enable\n");
 	} else {
 		disable_irq(dynamic_te_irq);
-		DSI_INFO("kVRR dynamic te detect disable\n");
+		ADFR_INFO("kVRR dynamic te detect disable\n");
 	}
 
 	return 0;
@@ -1165,17 +1168,17 @@ int oplus_display_get_dynamic_te(void *buf)
 	uint32_t *refresh_rate = buf;
 
 	if (display == NULL) {
-		DSI_ERR("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -EINVAL;
 	}
 
 	if (display->panel == NULL) {
-		DSI_ERR("%s error :NULL panel", __func__);
+		ADFR_ERR("%s error :NULL panel", __func__);
 		return -EINVAL;
 	}
 
 	if (display->panel->cur_mode == NULL) {
-		DSI_ERR("%s error :NULL cur_mode", __func__);
+		ADFR_ERR("%s error :NULL cur_mode", __func__);
 		return -EINVAL;
 	}
 
@@ -1187,7 +1190,7 @@ int oplus_display_get_dynamic_te(void *buf)
 
 	if (!strcmp(display->display_type, "primary")) {
 		*refresh_rate = oplus_adfr_dynamic_te.refresh_rate;
-		DSI_INFO("kVRR dynamic te refresh rate is %d\n", *refresh_rate);
+		ADFR_INFO("kVRR dynamic te refresh rate is %d\n", *refresh_rate);
 	}
 	if (!strcmp(display->display_type, "secondary")) {
 		timing = display->panel->cur_mode->timing;
@@ -1223,7 +1226,7 @@ int dsi_panel_send_qsync_min_fps_dcs(void *dsi_panel,
 	int i = 0;
 
 	if (!panel || !panel->cur_mode) {
-		DSI_ERR("kVRR Invalid params\n");
+		ADFR_ERR("kVRR Invalid params\n");
 		return -EINVAL;
 	}
 
@@ -1234,22 +1237,22 @@ int dsi_panel_send_qsync_min_fps_dcs(void *dsi_panel,
 	/* select a best fps to fit min_fps */
 	for(i = priv_info->qsync_min_fps_sets_size - 1; i >= 0; i--) {
 		if(priv_info->qsync_min_fps_sets[i] <= min_fps) {
-			DSI_DEBUG("kVRR ctrl:%d qsync find min fps %d\n", ctrl_idx, priv_info->qsync_min_fps_sets[i]);
+			ADFR_DEBUG("kVRR ctrl:%d qsync find min fps %d\n", ctrl_idx, priv_info->qsync_min_fps_sets[i]);
 			break;
 		}
 	}
 
 	if(i >= 0 && i < priv_info->qsync_min_fps_sets_size) {
-		DSI_INFO("kVRR ctrl:%d qsync update min fps %d use \n", ctrl_idx, min_fps);
-		SDE_ATRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", min_fps);
+		ADFR_INFO("kVRR ctrl:%d qsync update min fps %d use \n", ctrl_idx, min_fps);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", min_fps);
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_QSYNC_MIN_FPS_0+i);
 		if (rc)
-			DSI_ERR("kVRR [%s] failed to send DSI_CMD_QSYNC_MIN_FPS cmds rc=%d\n",
+			ADFR_ERR("kVRR [%s] failed to send DSI_CMD_QSYNC_MIN_FPS cmds rc=%d\n",
 				panel->name, rc);
 
 		oplus_adfr_send_min_fps_event(OPLUS_ADFR, min_fps);
 	} else {
-		DSI_ERR("kVRR ctrl:%d failed to sets qsync min fps %u, %d\n", ctrl_idx, min_fps, i);
+		ADFR_ERR("kVRR ctrl:%d failed to sets qsync min fps %u, %d\n", ctrl_idx, min_fps, i);
 	}
 	mutex_unlock(&panel->panel_lock);
 	return rc;
@@ -1265,27 +1268,27 @@ int dsi_panel_send_fakeframe_dcs(void *dsi_panel,
 	/* SDC's auto, fakeframe and minfps are available only after power on */
 
 	if (!panel) {
-		DSI_ERR("kVRR invalid params\n");
+		ADFR_ERR("kVRR invalid params\n");
 		return -EINVAL;
 	}
 
 	/* if (get_oplus_display_power_status() != OPLUS_DISPLAY_POWER_ON) { */
 	if (panel->power_mode != SDE_MODE_DPMS_ON) {
-		DSI_INFO("kVRR ignore %s when power is %d", __FUNCTION__, panel->power_mode);
+		ADFR_INFO("kVRR ignore %s when power is %d", __FUNCTION__, panel->power_mode);
 		return 0;
 	}
 
 	if (!oplus_adfr_fakeframe_is_enable()) {
-		DSI_INFO("kVRR fakeframe canceled\n");
+		ADFR_INFO("kVRR fakeframe canceled\n");
 		return 0;
 	}
 	mutex_lock(&panel->panel_lock);
 
-	DSI_DEBUG("kVRR ctrl:%d fake frame\n", ctrl_idx);
+	ADFR_DEBUG("kVRR ctrl:%d fake frame\n", ctrl_idx);
 	if (get_oplus_display_power_status() == OPLUS_DISPLAY_POWER_ON) {
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_FAKEFRAME);
 		if (rc)
-			DSI_ERR("kVRR [%s] failed to send DSI_CMD_FAKEFRAME cmds rc=%d\n",
+			ADFR_ERR("kVRR [%s] failed to send DSI_CMD_FAKEFRAME cmds rc=%d\n",
 			       panel->name, rc);
 	}
 
@@ -1303,7 +1306,7 @@ static int dsi_panel_parse_qsync_min_fps(
 	u32 i;
 
 	if (!priv_info) {
-		DSI_ERR("kVRR dsi_panel_parse_qsync_min_fps err: invalid mode priv info\n");
+		ADFR_ERR("kVRR dsi_panel_parse_qsync_min_fps err: invalid mode priv info\n");
 		return -EINVAL;
 	}
 
@@ -1313,12 +1316,12 @@ static int dsi_panel_parse_qsync_min_fps(
 		rc = utils->read_u32(utils->data, qsync_min_fps_set_map[i],
 			&priv_info->qsync_min_fps_sets[i]);
 		if (rc) {
-			DSI_DEBUG("kVRR failed to parse qsync min fps set %u\n", i);
+			ADFR_DEBUG("kVRR failed to parse qsync min fps set %u\n", i);
 			break;
 		}
 		else {
 			priv_info->qsync_min_fps_sets_size++;
-			DSI_DEBUG("kVRR parse qsync min fps set %u = %u\n",
+			ADFR_DEBUG("kVRR parse qsync min fps set %u = %u\n",
 			priv_info->qsync_min_fps_sets_size - 1, priv_info->qsync_min_fps_sets[i]);
 		}
 	}
@@ -1334,7 +1337,7 @@ static int dsi_panel_parse_fakeframe(
 	int rc = 0;
 
 	if (!priv_info) {
-		DSI_ERR("kVRR dsi_panel_parse_fakeframe err: invalid mode priv info\n");
+		ADFR_ERR("kVRR dsi_panel_parse_fakeframe err: invalid mode priv info\n");
 		return -EINVAL;
 	}
 
@@ -1344,16 +1347,16 @@ static int dsi_panel_parse_fakeframe(
 	rc = utils->read_u32(utils->data, "oplus,adfr-fakeframe-config",
 			&priv_info->fakeframe_config);
 	if (rc) {
-		DSI_DEBUG("kVRR failed to parse fakeframe.\n");
+		ADFR_DEBUG("kVRR failed to parse fakeframe.\n");
 	}
 
 	rc = utils->read_u32(utils->data, "oplus,adfr-fakeframe-deferred-time",
 			&priv_info->deferred_fakeframe_time);
 	if (rc) {
-		DSI_DEBUG("kVRR failed to parse deferred_fakeframe_time.\n");
+		ADFR_DEBUG("kVRR failed to parse deferred_fakeframe_time.\n");
 	}
 
-	DSI_DEBUG("kVRR adfr fakeframe_config: %u, deferred_fakeframe_time: %u \n",
+	ADFR_DEBUG("kVRR adfr fakeframe_config: %u, deferred_fakeframe_time: %u \n",
 		priv_info->fakeframe_config, priv_info->deferred_fakeframe_time);
 
 	return rc;
@@ -1367,11 +1370,11 @@ int dsi_panel_parse_adfr(void *dsi_mode, void *dsi_utils)
 
 	/* qsync enhance */
 	if (dsi_panel_parse_qsync_min_fps(priv_info, utils)) {
-		DSI_DEBUG("kVRR adfr failed to parse qsyn min fps\n");
+		ADFR_DEBUG("kVRR adfr failed to parse qsyn min fps\n");
 	}
 	/* fake frame */
 	if (dsi_panel_parse_fakeframe(priv_info, utils)) {
-		DSI_DEBUG("kVRR adfr failed to parse fakeframe\n");
+		ADFR_DEBUG("kVRR adfr failed to parse fakeframe\n");
 	}
 
 	return 0;
@@ -1384,7 +1387,7 @@ int oplus_adfr_fakeframe_status_update(void *dsi_panel, bool force_disable)
 	int refresh_rate = 120;
 
 	if (!panel || !panel->cur_mode) {
-		DSI_ERR("kVRR invalid params\n");
+		ADFR_ERR("kVRR invalid params\n");
 		return -EINVAL;
 	}
 
@@ -1409,8 +1412,8 @@ int oplus_adfr_fakeframe_status_update(void *dsi_panel, bool force_disable)
 			}
 		}
 	}
-	DSI_INFO("kVRR sw_fps %d, fakeframe %d\n", oplus_adfr_auto_sw_fps, oplus_adfr_auto_fakeframe);
-	SDE_ATRACE_INT("oplus_adfr_auto_fakeframe", oplus_adfr_auto_fakeframe);
+	ADFR_INFO("kVRR sw_fps %d, fakeframe %d\n", oplus_adfr_auto_sw_fps, oplus_adfr_auto_fakeframe);
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_fakeframe", oplus_adfr_auto_fakeframe);
 
 	return 0;
 }
@@ -1425,7 +1428,7 @@ void dsi_panel_adfr_status_reset(void *dsi_panel)
 	u32 oplus_adfr_auto_min_fps_cmd = OPLUS_ADFR_AUTO_MIN_FPS_MAX;
 
 	if ((panel == NULL) || (panel->cur_mode == NULL)) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return;
 	}
 
@@ -1459,23 +1462,23 @@ void dsi_panel_adfr_status_reset(void *dsi_panel)
 		oplus_adfr_send_min_fps_event(h_skew, oplus_adfr_auto_min_fps);
 
 		/* update auto mode and qsync para when timing switch or panel enable for debug */
-		SDE_ATRACE_INT("oplus_adfr_auto_mode", oplus_adfr_auto_mode);
-		SDE_ATRACE_INT("oplus_adfr_auto_min_fps", oplus_adfr_auto_min_fps);
-		SDE_ATRACE_INT("oplus_adfr_auto_mode_cmd", oplus_adfr_auto_mode);
-		SDE_ATRACE_INT("oplus_adfr_auto_min_fps_cmd", oplus_adfr_auto_min_fps_cmd);
-		SDE_ATRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", 0);
-		DSI_INFO("kVRR auto mode reset: auto mode %d, fakeframe %d, min fps %d\n", oplus_adfr_auto_mode,
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_mode", oplus_adfr_auto_mode);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_min_fps", oplus_adfr_auto_min_fps);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_mode_cmd", oplus_adfr_auto_mode);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_min_fps_cmd", oplus_adfr_auto_min_fps_cmd);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", 0);
+		ADFR_INFO("kVRR auto mode reset: auto mode %d, fakeframe %d, min fps %d\n", oplus_adfr_auto_mode,
 			oplus_adfr_auto_fakeframe, oplus_adfr_auto_min_fps);
 	} else {
 		oplus_adfr_send_min_fps_event(OPLUS_ADFR, refresh_rate);
 
-		SDE_ATRACE_INT("oplus_adfr_auto_mode_cmd", 0);
-		SDE_ATRACE_INT("oplus_adfr_auto_min_fps_cmd", 0);
-		SDE_ATRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", refresh_rate);
-		DSI_INFO("kVRR oplus_adfr_qsync_mode_minfps_cmd %d\n", refresh_rate);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_mode_cmd", 0);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_min_fps_cmd", 0);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", refresh_rate);
+		ADFR_INFO("kVRR oplus_adfr_qsync_mode_minfps_cmd %d\n", refresh_rate);
 	}
-	SDE_ATRACE_INT("qsync_mode_cmd", 0);
-	SDE_ATRACE_INT("h_skew", h_skew);
+	OPLUS_ADFR_TRACE_INT("qsync_mode_cmd", 0);
+	OPLUS_ADFR_TRACE_INT("h_skew", h_skew);
 
 	return;
 }
@@ -1488,13 +1491,13 @@ static int oplus_dsi_display_enable_and_waiting_for_next_te_irq(struct dsi_displ
 	int const switch_te_timeout = msecs_to_jiffies(1100);
 
 	dsi_display_adfr_change_te_irq_status(display, true);
-	DSI_INFO("kVRR Waiting for the next TE to switch\n");
+	ADFR_INFO("kVRR Waiting for the next TE to switch\n");
 
 	display->panel->vsync_switch_pending = true;
 	reinit_completion(&display->switch_te_gate);
 
 	if (!wait_for_completion_timeout(&display->switch_te_gate, switch_te_timeout)) {
-		DSI_ERR("kVRR vsync switch TE check failed\n");
+		ADFR_ERR("kVRR vsync switch TE check failed\n");
 		dsi_display_adfr_change_te_irq_status(display, false);
 		return -EINVAL;
 	}
@@ -1508,23 +1511,23 @@ static int oplus_dsi_display_vsync_switch_check_te(struct dsi_display *display, 
 	int rc = 0;
 
 	if ((display == NULL) || (display->panel == NULL)) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return -EINVAL;
 	}
 
 	if (level == display->panel->vsync_switch_gpio_level) {
-		DSI_INFO("kVRR vsync_switch_gpio is already %d\n", level);
+		ADFR_INFO("kVRR vsync_switch_gpio is already %d\n", level);
 		return 0;
 	}
 
 	/* add for Filter out all vsync switch */
 	if (display->panel->force_te_vsync == true) {
-		DSI_INFO("kVRR force te vsync, filter other vsync switch\n");
+		ADFR_INFO("kVRR force te vsync, filter other vsync switch\n");
 		return 0;
 	}
 
 	if (!gpio_is_valid(display->panel->vsync_switch_gpio)) {
-		DSI_ERR("kVRR vsync_switch_gpio is invalid\n");
+		ADFR_ERR("kVRR vsync_switch_gpio is invalid\n");
 		return -EINVAL;
 	}
 
@@ -1534,22 +1537,22 @@ static int oplus_dsi_display_vsync_switch_check_te(struct dsi_display *display, 
 		if (level) {
 			rc = gpio_direction_output(display->panel->vsync_switch_gpio, 1);
 			if (rc) {
-				DSI_ERR("kVRR unable to set dir for vsync_switch_gpio, rc=%d\n", rc);
+				ADFR_ERR("kVRR unable to set dir for vsync_switch_gpio, rc=%d\n", rc);
 				dsi_display_adfr_change_te_irq_status(display, false);
 				return rc;
 			} else {
-				DSI_INFO("kVRR set vsync_switch_gpio to 1\n");
+				ADFR_INFO("kVRR set vsync_switch_gpio to 1\n");
 			}
 		} else {
 			gpio_set_value(display->panel->vsync_switch_gpio, 0);
-			DSI_INFO("kVRR set vsync_switch_gpio to 0\n");
+			ADFR_INFO("kVRR set vsync_switch_gpio to 0\n");
 		}
 	}
 
 	dsi_display_adfr_change_te_irq_status(display, false);
 
 	display->panel->vsync_switch_gpio_level = level;
-	SDE_ATRACE_INT("vsync_switch_gpio_level", display->panel->vsync_switch_gpio_level);
+	OPLUS_ADFR_TRACE_INT("vsync_switch_gpio_level", display->panel->vsync_switch_gpio_level);
 
 	return rc;
 }
@@ -1561,7 +1564,7 @@ static int oplus_dsi_display_set_vsync_switch_gpio(struct dsi_display *display, 
 
 	/* only support in mux switch */
 	if (oplus_adfr_get_vsync_mode() != OPLUS_EXTERNAL_TE_TP_VSYNC) {
-		DSI_ERR("kVRR %s is not supported\n", __func__);
+		ADFR_ERR("kVRR %s is not supported\n", __func__);
 		return -EINVAL;
 	}
 
@@ -1577,16 +1580,16 @@ static int oplus_dsi_display_set_vsync_switch_gpio(struct dsi_display *display, 
 			if (level) {
 				rc = gpio_direction_output(panel->vsync_switch_gpio, 1);	/*TE Vsync */
 				if (rc) {
-					DSI_ERR("kVRR unable to set dir for vsync_switch_gpio gpio rc=%d\n", rc);
+					ADFR_ERR("kVRR unable to set dir for vsync_switch_gpio gpio rc=%d\n", rc);
 				} else {
-					DSI_INFO("kVRR set vsync_switch_gpio to 1\n");
+					ADFR_INFO("kVRR set vsync_switch_gpio to 1\n");
 				}
 			} else {
 				gpio_set_value(panel->vsync_switch_gpio, 0);	/* TP Vsync */
-				DSI_INFO("kVRR set vsync_switch_gpio to 0\n");
+				ADFR_INFO("kVRR set vsync_switch_gpio to 0\n");
 			}
 			panel->vsync_switch_gpio_level = level;
-			SDE_ATRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
+			OPLUS_ADFR_TRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
 		}
 	} else {
 		oplus_dsi_display_vsync_switch_check_te(display, level);
@@ -1614,7 +1617,7 @@ ssize_t oplus_set_vsync_switch(struct kobject *obj,
 	int vsync_switch_gpio = 0;
 
 	if (display == NULL) {
-		DSI_ERR("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -EINVAL;
 	}
 
@@ -1624,7 +1627,7 @@ ssize_t oplus_set_vsync_switch(struct kobject *obj,
 
 	ret = oplus_dsi_display_set_vsync_switch_gpio(display, vsync_switch_gpio);
 	if (ret)
-		pr_err("kVRR oplus_dsi_display_set_vsync_switch_gpio(%d) fail\n", vsync_switch_gpio);
+		ADFR_ERR("kVRR oplus_dsi_display_set_vsync_switch_gpio(%d) fail\n", vsync_switch_gpio);
 
 	return count;
 }
@@ -1636,7 +1639,7 @@ ssize_t oplus_get_vsync_switch(struct kobject *obj,
 	int vsync_switch_gpio = OPLUS_VSYNC_SWITCH_TE;
 
 	if (display == NULL) {
-		DSI_ERR("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -EINVAL;
 	}
 
@@ -1658,7 +1661,7 @@ void oplus_dsi_display_vsync_switch(void *disp, bool force_te_vsync)
 	}
 
 	if ((display == NULL) || (display->panel == NULL) || (display->panel->cur_mode == NULL)) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return;
 	}
 
@@ -1679,10 +1682,10 @@ void oplus_dsi_display_vsync_switch(void *disp, bool force_te_vsync)
 		rc = dsi_panel_tx_cmd_set(display->panel, DSI_CMD_ADFR_PRE_SWITCH);
 		mutex_unlock(&display->panel->panel_lock);
 		if (rc)
-			DSI_ERR("kVRR [%s] failed to send DSI_CMD_ADFR_PRE_SWITCH cmds rc=%d\n", display->panel, rc);
+			ADFR_ERR("kVRR [%s] failed to send DSI_CMD_ADFR_PRE_SWITCH cmds rc=%d\n", display->panel, rc);
 
 		if (oplus_adfr_get_vsync_mode() != OPLUS_EXTERNAL_TE_TP_VSYNC) {
-			DSI_DEBUG("kVRR OPLUS_EXTERNAL_TE_TP_VSYNC is not supported\n");
+			ADFR_DEBUG("kVRR OPLUS_EXTERNAL_TE_TP_VSYNC is not supported\n");
 			return;
 		}
 
@@ -1734,7 +1737,7 @@ void sde_encoder_adfr_vsync_switch(void *enc) {
 	}
 	panel = display->panel;
 
-	SDE_ATRACE_BEGIN("sde_encoder_adfr_vsync_switch");
+	OPLUS_ADFR_TRACE_BEGIN("sde_encoder_adfr_vsync_switch");
 
 	if (panel->need_vsync_switch) {
 		/* wait for idle */
@@ -1744,19 +1747,19 @@ void sde_encoder_adfr_vsync_switch(void *enc) {
 		if (oplus_adfr_compatibility_mode == false) {
 			if (gpio_is_valid(panel->vsync_switch_gpio)) {
 				gpio_set_value(panel->vsync_switch_gpio, 0);
-				DSI_INFO("kVRR set vsync_switch_gpio to 0\n");
+				ADFR_INFO("kVRR set vsync_switch_gpio to 0\n");
 				panel->vsync_switch_gpio_level = OPLUS_VSYNC_SWITCH_TP;
 			}
 		}
 		panel->need_vsync_switch = false;
 		SDE_DEBUG("kVRR : vsync switch to %d\n", panel->vsync_switch_gpio_level);
-		SDE_ATRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
+		OPLUS_ADFR_TRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
 
 		/* update fakeframe setting */
 		oplus_adfr_fakeframe_status_update(panel, false);
 	}
 
-	SDE_ATRACE_END("sde_encoder_adfr_vsync_switch");
+	OPLUS_ADFR_TRACE_END("sde_encoder_adfr_vsync_switch");
 }
 
 void sde_kms_adfr_vsync_switch(void *m_kms,
@@ -1793,7 +1796,7 @@ void oplus_adfr_resolution_vsync_switch(void *dsi_panel)
 	struct dsi_panel *panel = dsi_panel;
 
 	if ((panel == NULL) || (panel->cur_mode == NULL)) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return;
 	}
 
@@ -1802,16 +1805,16 @@ void oplus_adfr_resolution_vsync_switch(void *dsi_panel)
 		if (gpio_is_valid(panel->vsync_switch_gpio)) {
 			rc = gpio_direction_output(panel->vsync_switch_gpio, 1);
 			if (rc) {
-				DSI_ERR("kVRR unable to set dir for vsync_switch_gpio gpio rc=%d\n", rc);
+				ADFR_ERR("kVRR unable to set dir for vsync_switch_gpio gpio rc=%d\n", rc);
 			} else {
-				DSI_INFO("kVRR set vsync_switch_gpio to 1\n");
+				ADFR_INFO("kVRR set vsync_switch_gpio to 1\n");
 			}
 			panel->vsync_switch_gpio_level = OPLUS_VSYNC_SWITCH_TE;
 		}
 
 		/* after one frame commit completed, change back to current mode vsync */
 		panel->need_vsync_switch = true;
-		SDE_ATRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
+		OPLUS_ADFR_TRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
 	}
 	panel->cur_h_active = panel->cur_mode->timing.h_active;
 }
@@ -1829,7 +1832,7 @@ void oplus_adfr_aod_fod_vsync_switch(void *dsi_panel, bool force_te_vsync)
 	}
 
 	if (panel == NULL) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return;
 	}
 
@@ -1839,13 +1842,13 @@ void oplus_adfr_aod_fod_vsync_switch(void *dsi_panel, bool force_te_vsync)
 			if (gpio_is_valid(panel->vsync_switch_gpio)) {
 				rc = gpio_direction_output(panel->vsync_switch_gpio, 1);
 				if (rc) {
-					DSI_ERR("kVRR unable to set dir for vsync_switch_gpio gpio rc=%d\n", rc);
+					ADFR_ERR("kVRR unable to set dir for vsync_switch_gpio gpio rc=%d\n", rc);
 				} else {
-					DSI_INFO("kVRR set vsync_switch_gpio to 1\n");
+					ADFR_INFO("kVRR set vsync_switch_gpio to 1\n");
 				}
 				panel->vsync_switch_gpio_level = OPLUS_VSYNC_SWITCH_TE;
 				panel->force_te_vsync = true;
-				SDE_ATRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
+				OPLUS_ADFR_TRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
 			}
 		}
 	} else {
@@ -1869,7 +1872,7 @@ void oplus_adfr_vsync_switch_reset(void *dsi_panel)
 	u32 h_skew = SDC_ADFR;
 
 	if ((panel == NULL) || (panel->cur_mode == NULL)) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return;
 	}
 
@@ -1885,13 +1888,13 @@ void oplus_adfr_vsync_switch_reset(void *dsi_panel)
 					if (oplus_adfr_compatibility_mode == false) {
 						if (gpio_is_valid(panel->vsync_switch_gpio)) {
 							gpio_set_value(panel->vsync_switch_gpio, 0);
-							DSI_INFO("kVRR set vsync_switch_gpio to 0\n");
+							ADFR_INFO("kVRR set vsync_switch_gpio to 0\n");
 							panel->vsync_switch_gpio_level = OPLUS_VSYNC_SWITCH_TP;
 						}
 					}
 				}
 				panel->force_te_vsync = false;
-				SDE_ATRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
+				OPLUS_ADFR_TRACE_INT("vsync_switch_gpio_level", panel->vsync_switch_gpio_level);
 			}
 		}
 	}
@@ -1903,12 +1906,12 @@ int oplus_adfr_get_vsync_source(void *dsi_panel) {
 	u32 h_skew = SDC_ADFR;
 
 	if (!panel) {
-		DSI_ERR("invalid panel params\n");
+		ADFR_ERR("invalid panel params\n");
 		return -EINVAL;
 	}
 
 	h_skew = panel->cur_mode->timing.h_skew;
-	DSI_INFO("kVRR %s h_skew = %d", __func__, h_skew);
+	ADFR_INFO("kVRR %s h_skew = %d", __func__, h_skew);
 
 	if (panel->power_mode == SDE_MODE_DPMS_LP1 ||
 			panel->power_mode == SDE_MODE_DPMS_LP2) {
@@ -1920,7 +1923,7 @@ int oplus_adfr_get_vsync_source(void *dsi_panel) {
 	} else if ((h_skew == SDC_ADFR) || (h_skew == SDC_MFR)) {
 		return OPLUS_TE_SOURCE_TP;
 	} else {
-		DSI_ERR("kVRR %s error value", __func__);
+		ADFR_ERR("kVRR %s error value", __func__);
 		return -1;
 	}
 }
@@ -1932,19 +1935,19 @@ int oplus_adfr_vsync_source_switch(void *dsi_panel, u8 v_source) {
 	struct sde_encoder_virt *sde_enc = NULL;
 
 	if (!panel) {
-		DSI_ERR("invalid panel params\n");
+		ADFR_ERR("invalid panel params\n");
 		return -EINVAL;
 	}
 
 	d_display = to_dsi_display(panel->host);
 	if (!d_display) {
-		DSI_ERR("invalid display params\n");
+		ADFR_ERR("invalid display params\n");
 		return -EINVAL;
 	}
 
 	drm_enc = d_display->bridge->base.encoder;
 	if (!drm_enc) {
-		DSI_ERR("invalid encoder params\n");
+		ADFR_ERR("invalid encoder params\n");
 		return -EINVAL;
 	}
 
@@ -1960,13 +1963,13 @@ int oplus_adfr_vsync_source_switch(void *dsi_panel, u8 v_source) {
 		return -EFAULT;
 	}
 
-	SDE_ATRACE_BEGIN("oplus_adfr_vsync_source_switch");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_vsync_source_switch");
 
 	sde_enc->te_source = v_source;
 	sde_encoder_helper_switch_vsync(drm_enc, false);
-	SDE_ATRACE_INT("te_source", sde_enc->te_source);
+	OPLUS_ADFR_TRACE_INT("te_source", sde_enc->te_source);
 
-	SDE_ATRACE_END("oplus_adfr_vsync_source_switch");
+	OPLUS_ADFR_TRACE_END("oplus_adfr_vsync_source_switch");
 
 	return 0;
 }
@@ -2036,14 +2039,14 @@ int oplus_adfr_vsync_source_reset(void *enc) {
 		return 0;
 	}
 
-	SDE_ATRACE_BEGIN("oplus_adfr_vsync_source_reset");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_vsync_source_reset");
 
 	v_source = oplus_adfr_get_vsync_source(panel);
 	SDE_INFO("kVRR : vsync source switched to %d when resume\n", v_source);
 	panel->need_te_source_switch = false;
 	oplus_adfr_vsync_source_switch(panel, v_source);
 
-	SDE_ATRACE_END("oplus_adfr_vsync_source_reset");
+	OPLUS_ADFR_TRACE_END("oplus_adfr_vsync_source_reset");
 
 	return 0;
 }
@@ -2056,13 +2059,13 @@ int oplus_adfr_timing_vsync_source_switch(void *dsi_panel) {
 	u8 v_source;
 
 	if (!panel) {
-		DSI_ERR("invalid panel params\n");
+		ADFR_ERR("invalid panel params\n");
 		return -EINVAL;
 	}
 
 	d_display = to_dsi_display(panel->host);
 	if (!d_display) {
-		DSI_ERR("invalid display params\n");
+		ADFR_ERR("invalid display params\n");
 		return -EINVAL;
 	}
 
@@ -2073,7 +2076,7 @@ int oplus_adfr_timing_vsync_source_switch(void *dsi_panel) {
 
 	drm_enc = d_display->bridge->base.encoder;
 	if (!drm_enc) {
-		DSI_ERR("invalid encoder params\n");
+		ADFR_ERR("invalid encoder params\n");
 		return -EINVAL;
 	}
 
@@ -2083,7 +2086,7 @@ int oplus_adfr_timing_vsync_source_switch(void *dsi_panel) {
 		return -EFAULT;
 	}
 
-	SDE_ATRACE_BEGIN("oplus_adfr_timing_vsync_source_switch");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_timing_vsync_source_switch");
 
 	if (panel->cur_h_active != panel->cur_mode->timing.h_active) {
 		v_source = OPLUS_TE_SOURCE_TE;
@@ -2099,7 +2102,7 @@ int oplus_adfr_timing_vsync_source_switch(void *dsi_panel) {
 		}
 	}
 
-	SDE_ATRACE_END("oplus_adfr_timing_vsync_source_switch");
+	OPLUS_ADFR_TRACE_END("oplus_adfr_timing_vsync_source_switch");
 	return 0;
 }
 
@@ -2150,7 +2153,7 @@ void sde_encoder_adfr_vsync_source_switch(void *enc) {
 	}
 	panel = display->panel;
 
-	SDE_ATRACE_BEGIN("sde_encoder_adfr_vsync_source_switch");
+	OPLUS_ADFR_TRACE_BEGIN("sde_encoder_adfr_vsync_source_switch");
 
 	if (panel->power_mode == SDE_MODE_DPMS_LP1 ||
 			panel->power_mode == SDE_MODE_DPMS_LP2) {
@@ -2169,8 +2172,8 @@ void sde_encoder_adfr_vsync_source_switch(void *enc) {
 		oplus_adfr_fakeframe_status_update(panel, false);
 	}
 
-	SDE_ATRACE_INT("te_source", sde_enc->te_source);
-	SDE_ATRACE_END("sde_encoder_adfr_vsync_source_switch");
+	OPLUS_ADFR_TRACE_INT("te_source", sde_enc->te_source);
+	OPLUS_ADFR_TRACE_END("sde_encoder_adfr_vsync_source_switch");
 }
 
 /* double TE */
@@ -2205,19 +2208,19 @@ int dsi_panel_aod_need_vsync_source_switch(void *dsi_panel)
 	u32 h_skew = SDC_ADFR;
 
 	if ((panel == NULL) || (panel->cur_mode == NULL)) {
-		DSI_ERR("kVRR Invalid params");
+		ADFR_ERR("kVRR Invalid params");
 		return 0;
 	}
 
 	h_skew = panel->cur_mode->timing.h_skew;
-	DSI_INFO("kVRR %s h_skew = %d", __func__, h_skew);
+	ADFR_INFO("kVRR %s h_skew = %d", __func__, h_skew);
 
 	if ((h_skew == OPLUS_ADFR) || (h_skew == OPLUS_MFR)) {
 		return 0;
 	} else if ((h_skew == SDC_ADFR) || (h_skew == SDC_MFR)) {
 		return 1;
 	} else {
-		DSI_ERR("kVRR %s error value", __func__);
+		ADFR_ERR("kVRR %s error value", __func__);
 		return 0;
 	}
 }
@@ -2243,23 +2246,23 @@ void sde_encoder_adfr_aod_fod_source_switch(void *dsi_display, int te_source) {
 		return;
 	}
 
-	SDE_ATRACE_BEGIN("sde_encoder_adfr_aod_fod_source_switch");
+	OPLUS_ADFR_TRACE_BEGIN("sde_encoder_adfr_aod_fod_source_switch");
 	if (te_source != sde_enc->te_source) {
 		sde_enc->te_source = te_source;
 		if (!d_display->panel->panel_initialized) {
 			/* no need to wait for idle for panel not initialized*/
 			SDE_INFO("kVRR : vsync source switched to %d before panel initialized\n", sde_enc->te_source);
 			sde_encoder_helper_switch_vsync(drm_enc, false);
-			SDE_ATRACE_INT("aod_te_source", sde_enc->te_source);
+			OPLUS_ADFR_TRACE_INT("aod_te_source", sde_enc->te_source);
 		} else {
 			/* wait for idle */
 			sde_encoder_wait_for_event(drm_enc, MSM_ENC_TX_COMPLETE);
 			SDE_INFO("kVRR : vsync source switched to %d after wait for idle\n", sde_enc->te_source);
 			sde_encoder_helper_switch_vsync(drm_enc, false);
-			SDE_ATRACE_INT("aod_te_source", sde_enc->te_source);
+			OPLUS_ADFR_TRACE_INT("aod_te_source", sde_enc->te_source);
 		}
 	}
-	SDE_ATRACE_END("sde_encoder_adfr_aod_fod_source_switch");
+	OPLUS_ADFR_TRACE_END("sde_encoder_adfr_aod_fod_source_switch");
 }
 
 /* --------------- auto mode ---------------*/
@@ -2285,43 +2288,43 @@ int oplus_adfr_handle_auto_mode(u32 propval)
 {
 	int handled = 0;
 
-	DSI_DEBUG("kVRR update auto mode %u 0x%08X \n", propval, propval);
+	ADFR_DEBUG("kVRR update auto mode %u 0x%08X \n", propval, propval);
 
-	SDE_ATRACE_BEGIN("oplus_adfr_handle_auto_mode");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_handle_auto_mode");
 
 	if (!(propval & OPLUS_ADFR_AUTO_MAGIC)) {
-		DSI_INFO("kVRR update auto mode skip, without auto magic %08X \n", propval);
-		SDE_ATRACE_INT("auto_handled", handled);
-		SDE_ATRACE_END("oplus_adfr_handle_auto_mode");
+		ADFR_INFO("kVRR update auto mode skip, without auto magic %08X \n", propval);
+		OPLUS_ADFR_TRACE_INT("auto_handled", handled);
+		OPLUS_ADFR_TRACE_END("oplus_adfr_handle_auto_mode");
 		return handled;
 	}
 
 	handled = 1;
 	oplus_adfr_auto_update_counter += 1;
-	DSI_DEBUG("kVRR auto update counter %llu\n", oplus_adfr_auto_update_counter);
+	ADFR_DEBUG("kVRR auto update counter %llu\n", oplus_adfr_auto_update_counter);
 
 	if (propval & OPLUS_ADFR_AUTO_MODE_MAGIC) {
 		/* Add for auto on cmd filter */
 		if (oplus_adfr_auto_on_cmd_filter_get() && (OPLUS_ADFR_AUTO_MODE_VALUE(propval) == OPLUS_ADFR_AUTO_ON)) {
-			DSI_INFO("kVRR auto off and auto on cmd are sent on the same frame, filter it\n");
+			ADFR_INFO("kVRR auto off and auto on cmd are sent on the same frame, filter it\n");
 			handled |= (1<<1);
-			SDE_ATRACE_INT("auto_handled", handled);
-			SDE_ATRACE_END("oplus_adfr_handle_auto_mode");
+			OPLUS_ADFR_TRACE_INT("auto_handled", handled);
+			OPLUS_ADFR_TRACE_END("oplus_adfr_handle_auto_mode");
 			return handled;
 		} else if (OPLUS_ADFR_AUTO_MODE_VALUE(propval) == OPLUS_ADFR_AUTO_IDLE) {
 			/* if auto mode = 2, min fps is the sw fps */
 			if (propval & OPLUS_ADFR_AUTO_MIN_FPS_MAGIC) {
 				oplus_adfr_auto_sw_fps = OPLUS_ADFR_AUTO_MIN_FPS_VALUE(propval);
-				DSI_DEBUG("kVRR sw fps %d\n", oplus_adfr_auto_sw_fps);
-				SDE_ATRACE_INT("oplus_adfr_auto_sw_fps", oplus_adfr_auto_sw_fps);
+				ADFR_DEBUG("kVRR sw fps %d\n", oplus_adfr_auto_sw_fps);
+				OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_sw_fps", oplus_adfr_auto_sw_fps);
 				/* fakeframe need to be updated */
 				oplus_adfr_auto_fakeframe_updated = true;
 			} else {
-				DSI_ERR("kVRR update sw fps skip, without auto min fps magic %08X\n", propval);
+				ADFR_ERR("kVRR update sw fps skip, without auto min fps magic %08X\n", propval);
 			}
 			handled |= (1<<2);
-			SDE_ATRACE_INT("auto_handled", handled);
-			SDE_ATRACE_END("oplus_adfr_handle_auto_mode");
+			OPLUS_ADFR_TRACE_INT("auto_handled", handled);
+			OPLUS_ADFR_TRACE_END("oplus_adfr_handle_auto_mode");
 			return handled;
 		} else if (OPLUS_ADFR_AUTO_MODE_VALUE(propval) != oplus_adfr_auto_mode) {
 			oplus_adfr_auto_mode_updated = true;
@@ -2351,22 +2354,19 @@ int oplus_adfr_handle_auto_mode(u32 propval)
 		}
 	}
 
-	if (handled == 1) {
-		DSI_WARN("kVRR update auto mode nothing, unknown or repetitive value %08X\n", propval);
+	OPLUS_ADFR_TRACE_INT("auto_handled", handled);
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_mode", oplus_adfr_auto_mode);
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_fakeframe", oplus_adfr_auto_fakeframe);
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_min_fps", oplus_adfr_auto_min_fps);
+	OPLUS_ADFR_TRACE_END("oplus_adfr_handle_auto_mode");
+
+	/* latest setting if it did update */
+	if (handled > 1) {
+		ADFR_INFO("kVRR auto mode %d[%d], fakeframe %d[%d], min fps %d[%d], handled 0x%02x\n",
+			oplus_adfr_auto_mode, oplus_adfr_auto_mode_updated,
+			oplus_adfr_auto_fakeframe, oplus_adfr_auto_fakeframe_updated,
+			oplus_adfr_auto_min_fps, oplus_adfr_auto_min_fps_updated, handled);
 	}
-
-	SDE_ATRACE_INT("auto_handled", handled);
-	SDE_ATRACE_INT("oplus_adfr_auto_mode", oplus_adfr_auto_mode);
-	SDE_ATRACE_INT("oplus_adfr_auto_fakeframe", oplus_adfr_auto_fakeframe);
-	SDE_ATRACE_INT("oplus_adfr_auto_min_fps", oplus_adfr_auto_min_fps);
-	SDE_ATRACE_END("oplus_adfr_handle_auto_mode");
-
-	/* latest setting */
-	DSI_INFO("kVRR auto mode %d[%d], fakeframe %d[%d], min fps %d[%d], handled 0x%02x\n",
-		oplus_adfr_auto_mode, oplus_adfr_auto_mode_updated,
-		oplus_adfr_auto_fakeframe, oplus_adfr_auto_fakeframe_updated,
-		oplus_adfr_auto_min_fps, oplus_adfr_auto_min_fps_updated, handled);
-
 	return handled;
 }
 
@@ -2378,23 +2378,23 @@ static int dsi_panel_send_auto_on_dcs(struct dsi_panel *panel,
 	/* SDC's auto, fakeframe and minfps are available only after power on */
 
 	if (!panel) {
-		DSI_ERR("kVRR invalid params\n");
+		ADFR_ERR("kVRR invalid params\n");
 		return -EINVAL;
 	}
 
 	/* if (get_oplus_display_power_status() != OPLUS_DISPLAY_POWER_ON) { */
 	if (panel->power_mode != SDE_MODE_DPMS_ON) {
-		DSI_INFO("kVRR ignore %s when power is %d", __FUNCTION__, panel->power_mode);
+		ADFR_INFO("kVRR ignore %s when power is %d", __FUNCTION__, panel->power_mode);
 		return 0;
 	}
 
 	mutex_lock(&panel->panel_lock);
 
-	DSI_INFO("kVRR ctrl:%d auto on\n", ctrl_idx);
-	SDE_ATRACE_INT("oplus_adfr_auto_mode_cmd", OPLUS_ADFR_AUTO_ON);
+	ADFR_INFO("kVRR ctrl:%d auto on\n", ctrl_idx);
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_mode_cmd", OPLUS_ADFR_AUTO_ON);
 	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_QSYNC_ON);
 	if (rc)
-		DSI_ERR("kVRR [%s] failed to send DSI_CMD_SET_AUTO_ON cmds rc=%d\n",
+		ADFR_ERR("kVRR [%s] failed to send DSI_CMD_SET_AUTO_ON cmds rc=%d\n",
 		       panel->name, rc);
 
 	mutex_unlock(&panel->panel_lock);
@@ -2408,23 +2408,23 @@ static int dsi_panel_send_auto_off_dcs(struct dsi_panel *panel,
 	/* SDC's auto, fakeframe and minfps are available only after power on */
 
 	if (!panel) {
-		DSI_ERR("kVRR invalid params\n");
+		ADFR_ERR("kVRR invalid params\n");
 		return -EINVAL;
 	}
 
 	/* if (get_oplus_display_power_status() != OPLUS_DISPLAY_POWER_ON) { */
 	if (panel->power_mode != SDE_MODE_DPMS_ON) {
-		DSI_INFO("kVRR ignore %s when power is %d", __FUNCTION__, panel->power_mode);
+		ADFR_INFO("kVRR ignore %s when power is %d", __FUNCTION__, panel->power_mode);
 		return 0;
 	}
 
 	mutex_lock(&panel->panel_lock);
 
-	DSI_INFO("kVRR ctrl:%d auto off\n", ctrl_idx);
-	SDE_ATRACE_INT("oplus_adfr_auto_mode_cmd", OPLUS_ADFR_AUTO_OFF);
+	ADFR_INFO("kVRR ctrl:%d auto off\n", ctrl_idx);
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_mode_cmd", OPLUS_ADFR_AUTO_OFF);
 	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_QSYNC_OFF);
 	if (rc) {
-		DSI_ERR("kVRR [%s] failed to send DSI_CMD_SET_AUTO_OFF cmds rc=%d\n",
+		ADFR_ERR("kVRR [%s] failed to send DSI_CMD_SET_AUTO_OFF cmds rc=%d\n",
 		       panel->name, rc);
 	} else {
 		/* after auto off cmd was sent, auto on cmd filter start */
@@ -2447,14 +2447,14 @@ static int dsi_display_auto_mode_enable(struct dsi_display *display, bool enable
 			/* send the commands to enable auto mode */
 			rc = dsi_panel_send_auto_on_dcs(display->panel, i);
 			if (rc) {
-				DSI_ERR("kVRR fail auto ON cmds rc:%d\n", rc);
+				ADFR_ERR("kVRR fail auto ON cmds rc:%d\n", rc);
 				goto exit;
 			}
 		} else {
 			/* send the commands to disbale auto mode */
 			rc = dsi_panel_send_auto_off_dcs(display->panel, i);
 			if (rc) {
-				DSI_ERR("kVRR fail auto OFF cmds rc:%d\n", rc);
+				ADFR_ERR("kVRR fail auto OFF cmds rc:%d\n", rc);
 				goto exit;
 			}
 		}
@@ -2492,10 +2492,10 @@ static int dsi_panel_auto_minfps_check(struct dsi_panel *panel, u32 extend_frame
 					&& strcmp(panel->oplus_priv.vendor_name, "TM_NT37705_DVT") && strcmp(panel->oplus_priv.vendor_name, "TM_NT37705_DVT_ID05")
 					&& strcmp(panel->oplus_priv.vendor_name, "BOE_NT37705")) {
 					/* locked in 90hz */
-					DSI_DEBUG("kVRR %s extend_frame = 9\n", panel->oplus_priv.vendor_name);
+					ADFR_DEBUG("kVRR %s extend_frame = 9\n", panel->oplus_priv.vendor_name);
 					extend_frame = OPLUS_ADFR_AUTO_MIN_FPS_MAX + 9;
 				} else {
-					DSI_DEBUG("kVRR %s extend_frame = %u\n", panel->oplus_priv.vendor_name, extend_frame);
+					ADFR_DEBUG("kVRR %s extend_frame = %u\n", panel->oplus_priv.vendor_name, extend_frame);
 				}
 			}
 		} else {
@@ -2532,13 +2532,13 @@ static int dsi_panel_send_auto_minfps_dcs(struct dsi_panel *panel,
 	/* SDC's auto, fakeframe and minfps are available only after power on */
 
 	if (!panel || !panel->cur_mode) {
-		DSI_ERR("kVRR invalid params\n");
+		ADFR_ERR("kVRR invalid params\n");
 		return -EINVAL;
 	}
 
 	/* if (get_oplus_display_power_status() != OPLUS_DISPLAY_POWER_ON) { */
 	if (panel->power_mode != SDE_MODE_DPMS_ON) {
-		DSI_INFO("kVRR ignore %s %u when power is %d", __FUNCTION__, extend_frame, panel->power_mode);
+		ADFR_INFO("kVRR ignore %s %u when power is %d", __FUNCTION__, extend_frame, panel->power_mode);
 		return 0;
 	}
 
@@ -2547,7 +2547,7 @@ static int dsi_panel_send_auto_minfps_dcs(struct dsi_panel *panel,
 	mode = panel->cur_mode;
 
 	/*check minfps*/
-	DSI_DEBUG("kVRR %s min fps %u .\n", __func__, extend_frame);
+	ADFR_DEBUG("kVRR %s min fps %u .\n", __func__, extend_frame);
 	extend_frame = dsi_panel_auto_minfps_check(panel, extend_frame);
 
 	/*update the sdc min fps cmds*/
@@ -2556,12 +2556,12 @@ static int dsi_panel_send_auto_minfps_dcs(struct dsi_panel *panel,
 		count = mode->priv_info->cmd_sets[DSI_CMD_QSYNC_MIN_FPS_0].count;
 
 		if (count == 0) {
-			DSI_INFO("kVRR [%s] No commands to be sent for manual min fps.\n", panel->name);
+			ADFR_INFO("kVRR [%s] No commands to be sent for manual min fps.\n", panel->name);
 			goto exit;
 		}
 
 		if (count <= SDC_MANUAL_MIN_FPS_CMD_OFFSET) {
-			DSI_ERR("kVRR [%s] No commands to be sent for manual min fps, wrong cmds count.\n", panel->name);
+			ADFR_ERR("kVRR [%s] No commands to be sent for manual min fps, wrong cmds count.\n", panel->name);
 			goto exit;
 		}
 
@@ -2569,54 +2569,54 @@ static int dsi_panel_send_auto_minfps_dcs(struct dsi_panel *panel,
 		tx_len = cmds[SDC_MANUAL_MIN_FPS_CMD_OFFSET].msg.tx_len;
 		tx_buf = (u8 *)cmds[SDC_MANUAL_MIN_FPS_CMD_OFFSET].msg.tx_buf;
 		if (tx_len != SDC_MIN_FPS_CMD_SIZE) {
-			DSI_ERR("kVRR [%s] No commands to be sent for manual min fps, wrong cmds size %u.\n", panel->name, tx_len);
+			ADFR_ERR("kVRR [%s] No commands to be sent for manual min fps, wrong cmds size %u.\n", panel->name, tx_len);
 			goto exit;
 		}
 
 		tx_buf[SDC_MIN_FPS_CMD_SIZE-1] = extend_frame;
-		DSI_DEBUG("kVRR send manual min fps %u .\n", extend_frame);
+		ADFR_DEBUG("kVRR send manual min fps %u .\n", extend_frame);
 		for (k = 0; k < tx_len; k++) {
-			DSI_DEBUG("kVRR manual min fps %02x", tx_buf[k]);
+			ADFR_DEBUG("kVRR manual min fps %02x", tx_buf[k]);
 		}
 
-		DSI_DEBUG("kVRR ctrl:%d manual min fps\n", ctrl_idx);
-		SDE_ATRACE_INT("oplus_adfr_auto_min_fps_cmd", extend_frame);
+		ADFR_DEBUG("kVRR ctrl:%d manual min fps\n", ctrl_idx);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_min_fps_cmd", extend_frame);
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_QSYNC_MIN_FPS_0);
 		if (rc)
-			DSI_ERR("kVRR [%s] failed to send DSI_CMD_QSYNC_MIN_FPS_0 cmds rc=%d\n",
+			ADFR_ERR("kVRR [%s] failed to send DSI_CMD_QSYNC_MIN_FPS_0 cmds rc=%d\n",
 				panel->name, rc);
 	} else {
 		cmds = mode->priv_info->cmd_sets[DSI_CMD_QSYNC_MIN_FPS_1].cmds;
 		count = mode->priv_info->cmd_sets[DSI_CMD_QSYNC_MIN_FPS_1].count;
 
 		if (count == 0) {
-			DSI_DEBUG("kVRR [%s] No commands to be sent for auto min fps.\n", panel->name);
+			ADFR_DEBUG("kVRR [%s] No commands to be sent for auto min fps.\n", panel->name);
 			goto exit;
 		}
 
 		if (count <= SDC_AUTO_MIN_FPS_CMD_OFFSET) {
-			DSI_ERR("kVRR [%s] No commands to be sent for auto min fps, wrong cmds count.\n", panel->name);
+			ADFR_ERR("kVRR [%s] No commands to be sent for auto min fps, wrong cmds count.\n", panel->name);
 			goto exit;
 		}
 		/*update auto min fps*/
 		tx_len = cmds[SDC_AUTO_MIN_FPS_CMD_OFFSET].msg.tx_len;
 		tx_buf = (u8 *)cmds[SDC_AUTO_MIN_FPS_CMD_OFFSET].msg.tx_buf;
 		if (tx_len != SDC_MIN_FPS_CMD_SIZE) {
-			DSI_ERR("kVRR [%s] No commands to be sent for auto min fps, wrong cmds size %u.\n", panel->name, tx_len);
+			ADFR_ERR("kVRR [%s] No commands to be sent for auto min fps, wrong cmds size %u.\n", panel->name, tx_len);
 			goto exit;
 		}
 
 		tx_buf[SDC_MIN_FPS_CMD_SIZE-1] = extend_frame;
-		DSI_INFO("kVRR send auto min fps %u .\n", extend_frame);
+		ADFR_INFO("kVRR send auto min fps %u .\n", extend_frame);
 		for (k = 0; k < tx_len; k++) {
-			DSI_DEBUG("kVRR auto min fps %02x", tx_buf[k]);
+			ADFR_DEBUG("kVRR auto min fps %02x", tx_buf[k]);
 		}
 
-		DSI_DEBUG("kVRR ctrl:%d auto min fps\n", ctrl_idx);
-		SDE_ATRACE_INT("oplus_adfr_auto_min_fps_cmd", extend_frame);
+		ADFR_DEBUG("kVRR ctrl:%d auto min fps\n", ctrl_idx);
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_auto_min_fps_cmd", extend_frame);
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_QSYNC_MIN_FPS_1);
 		if (rc)
-			DSI_ERR("kVRR [%s] failed to send DSI_CMD_QSYNC_MIN_FPS_1 cmds rc=%d\n",
+			ADFR_ERR("kVRR [%s] failed to send DSI_CMD_QSYNC_MIN_FPS_1 cmds rc=%d\n",
 				panel->name, rc);
 	}
 
@@ -2639,7 +2639,7 @@ static int dsi_display_auto_mode_min_fps(struct dsi_display *display, u32 extend
 		/* send the commands to set auto mode min fps */
 		rc = dsi_panel_send_auto_minfps_dcs(display->panel, i, extend_frame);
 		if (rc) {
-			DSI_ERR("kVRR fail auto Min Fps cmds rc:%d\n", rc);
+			ADFR_ERR("kVRR fail auto Min Fps cmds rc:%d\n", rc);
 			goto exit;
 		}
 	}
@@ -2657,17 +2657,17 @@ int dsi_display_auto_mode_update(void *dsi_display)
 	int rc = 0;
 
 	if (!display || !display->panel || !display->panel->cur_mode) {
-		DSI_ERR("kVRR dsi_display_auto_mode_update Invalid params\n");
+		ADFR_ERR("kVRR dsi_display_auto_mode_update Invalid params\n");
 		return -EINVAL;
 	}
 
 	h_skew = display->panel->cur_mode->timing.h_skew;
 	if ((h_skew != SDC_ADFR) && (h_skew != SDC_MFR)) {
-		/* DSI_ERR("kVRR OPLUS ADFR does not support auto mode setting\n"); */
+		/* ADFR_ERR("kVRR OPLUS ADFR does not support auto mode setting\n"); */
 		return 0;
 	}
 
-	SDE_ATRACE_BEGIN("dsi_display_auto_mode_update");
+	OPLUS_ADFR_TRACE_BEGIN("dsi_display_auto_mode_update");
 
 	if (oplus_adfr_auto_mode_updated) {
 		dsi_display_auto_mode_enable(display, oplus_adfr_auto_mode);
@@ -2677,9 +2677,9 @@ int dsi_display_auto_mode_update(void *dsi_display)
 	if (oplus_adfr_auto_min_fps_updated) {
 		oplus_adfr_auto_min_fps_updated = false;
 		if (oplus_adfr_skip_min_fps_cmd) {
-			DSI_INFO("kVRR skip min fps %u setting\n", oplus_adfr_auto_min_fps);
+			ADFR_INFO("kVRR skip min fps %u setting\n", oplus_adfr_auto_min_fps);
 		} else {
-			DSI_DEBUG("kVRR min fps = %u .\n", oplus_adfr_auto_min_fps);
+			ADFR_DEBUG("kVRR min fps = %u .\n", oplus_adfr_auto_min_fps);
 			dsi_display_auto_mode_min_fps(display, oplus_adfr_auto_min_fps);
 		}
 	}
@@ -2690,7 +2690,7 @@ int dsi_display_auto_mode_update(void *dsi_display)
 		oplus_adfr_auto_fakeframe_updated = false;
 	}
 
-	SDE_ATRACE_END("dsi_display_auto_mode_update");
+	OPLUS_ADFR_TRACE_END("dsi_display_auto_mode_update");
 
 	return rc;
 }
@@ -2699,7 +2699,7 @@ int oplus_adfr_send_min_fps_event(unsigned int h_skew, unsigned int min_fps)
 {
 	unsigned int data = min_fps;
 
-	DSI_DEBUG("KVRR start\n");
+	ADFR_DEBUG("KVRR start\n");
 
 	if (h_skew == OPLUS_ADFR) {
 		if (min_fps >= 120) {
@@ -2721,9 +2721,9 @@ int oplus_adfr_send_min_fps_event(unsigned int h_skew, unsigned int min_fps)
 	}
 
 	oplus_event_data_notifier_trigger(DRM_PANEL_EVENT_ADFR_MIN_FPS, data, true);
-	DSI_DEBUG("kVRR DRM_PANEL_EVENT_ADFR_MIN_FPS:%u\n", data);
+	ADFR_DEBUG("kVRR DRM_PANEL_EVENT_ADFR_MIN_FPS:%u\n", data);
 
-	DSI_DEBUG("KVRR end\n");
+	ADFR_DEBUG("KVRR end\n");
 
 	return 0;
 }
@@ -2742,7 +2742,7 @@ int oplus_adfr_temperature_detection_handle(void *dsi_display, int ntc_temp, int
 	}
 
 	if (!display || !display->panel || !display->panel->cur_mode) {
-		DSI_ERR("KVRR Invalid params\n");
+		ADFR_ERR("KVRR Invalid params\n");
 		return -EINVAL;
 	}
 
@@ -2763,14 +2763,14 @@ int oplus_adfr_temperature_detection_handle(void *dsi_display, int ntc_temp, int
 					|| ((oplus_adfr_auto_min_fps == 0) && (refresh_rate == 120))
 					|| ((oplus_adfr_auto_min_fps == 0) && (refresh_rate == 90))
 					|| ((oplus_adfr_auto_min_fps == 1) && (refresh_rate == 60))) {
-				DSI_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,already in min fps %u\n", ntc_temp, shell_temp, refresh_rate, oplus_adfr_auto_min_fps);
+				ADFR_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,already in min fps %u\n", ntc_temp, shell_temp, refresh_rate, oplus_adfr_auto_min_fps);
 			} else {
 				if (refresh_rate == 60) {
 					temp_min_fps = OPLUS_ADFR_AUTO_MIN_FPS_60HZ;
 				} else {
 					temp_min_fps = OPLUS_ADFR_AUTO_MIN_FPS_MAX;
 				}
-				DSI_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,need to set min fps to %u\n", ntc_temp, shell_temp, refresh_rate, temp_min_fps);
+				ADFR_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,need to set min fps to %u\n", ntc_temp, shell_temp, refresh_rate, temp_min_fps);
 				dsi_display_auto_mode_min_fps(display, temp_min_fps);
 			}
 		}
@@ -2783,10 +2783,10 @@ int oplus_adfr_temperature_detection_handle(void *dsi_display, int ntc_temp, int
 					|| ((oplus_adfr_auto_min_fps == 0) && (refresh_rate == 90))
 					|| ((oplus_adfr_auto_min_fps == 1) && (refresh_rate == 60))) {
 				oplus_adfr_auto_min_fps_updated = false;
-				DSI_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,no need to update min fps %u\n", ntc_temp, shell_temp, refresh_rate, oplus_adfr_auto_min_fps);
+				ADFR_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,no need to update min fps %u\n", ntc_temp, shell_temp, refresh_rate, oplus_adfr_auto_min_fps);
 			} else {
 				oplus_adfr_auto_min_fps_updated = true;
-				DSI_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,need to recovery min fps to %u\n", ntc_temp, shell_temp, refresh_rate, oplus_adfr_auto_min_fps);
+				ADFR_INFO("KVRR ntc_temp:%d,shell_temp:%d,refresh_rate:%u,need to recovery min fps to %u\n", ntc_temp, shell_temp, refresh_rate, oplus_adfr_auto_min_fps);
 			}
 		}
 	}
@@ -2810,7 +2810,7 @@ void oplus_adfr_idle_mode_minfps_delay(void *sde_encoder_phys_cmd)
 		return;
 	}
 
-	SDE_ATRACE_BEGIN("oplus_adfr_idle_mode_minfps_delay");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_idle_mode_minfps_delay");
 
 	/* for tp vysnc shift issue */
 	us_per_frame = 1000000 / 60;
@@ -2827,7 +2827,7 @@ void oplus_adfr_idle_mode_minfps_delay(void *sde_encoder_phys_cmd)
 		SDE_DEBUG("kVRR delay %lu us for idle min fps setting\n", delay);
 	}
 
-	SDE_ATRACE_END("oplus_adfr_idle_mode_minfps_delay");
+	OPLUS_ADFR_TRACE_END("oplus_adfr_idle_mode_minfps_delay");
 
 	return;
 }
@@ -2846,7 +2846,7 @@ void oplus_adfr_handle_idle_mode(void *sde_enc_v, int enter_idle)
 	u32 minfps_exidle = OPLUS_ADFR_AUTO_MIN_FPS_20HZ;
 
 	if (oplus_adfr_skip_min_fps_cmd) {
-		DSI_DEBUG("kVRR idle mode, skip min fps cmd\n");
+		ADFR_DEBUG("kVRR idle mode, skip min fps cmd\n");
 		return;
 	}
 
@@ -2888,7 +2888,7 @@ void oplus_adfr_handle_idle_mode(void *sde_enc_v, int enter_idle)
 		return;
 	}
 
-	SDE_ATRACE_BEGIN("oplus_adfr_handle_idle_mode");
+	OPLUS_ADFR_TRACE_BEGIN("oplus_adfr_handle_idle_mode");
 
 	h_skew = panel->cur_mode->timing.h_skew;
 	refresh_rate = panel->cur_mode->timing.refresh_rate;
@@ -2939,8 +2939,8 @@ void oplus_adfr_handle_idle_mode(void *sde_enc_v, int enter_idle)
 		}
 	}
 
-	SDE_ATRACE_INT("oplus_adfr_idle_mode", oplus_adfr_idle_mode);
-	SDE_ATRACE_END("oplus_adfr_handle_idle_mode");
+	OPLUS_ADFR_TRACE_INT("oplus_adfr_idle_mode", oplus_adfr_idle_mode);
+	OPLUS_ADFR_TRACE_END("oplus_adfr_handle_idle_mode");
 
 	return;
 }
@@ -2949,11 +2949,11 @@ int oplus_enable_te_refcount(void *data)
 {
 	unsigned int *te_enable =  (unsigned int *)data;
 	struct dsi_display *display = NULL;
-	DSI_INFO("%s te_enable = %d", __func__, (*te_enable));
+	ADFR_INFO("%s te_enable = %d", __func__, (*te_enable));
 
 	display = get_main_display();
 	if (display == NULL) {
-		pr_err("%s error :NULL display", __func__);
+		ADFR_ERR("%s error :NULL display", __func__);
 		return -1;
 	}
 
@@ -2981,12 +2981,12 @@ int oplus_get_te_fps(void *data)
 	start_time = ktime_to_ms(te_refcount.start_timeline);
 
 	if (end_time < start_time) {
-		pr_err("%s error :out of time", __func__);
+		ADFR_ERR("%s error :out of time", __func__);
 	}
 
 	(*te_fps) = te_refcount.te_refcount*1000 / (end_time - start_time);
 
-	DSI_INFO("%s te count = %d, end_time = %lld, start_time = %lld, te fps = %d",
+	ADFR_INFO("%s te count = %d, end_time = %lld, start_time = %lld, te fps = %d",
 		__func__, te_refcount.te_refcount, end_time, start_time, (*te_fps));
 
 	return 0;
