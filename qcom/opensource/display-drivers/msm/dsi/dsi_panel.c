@@ -336,10 +336,6 @@ static int dsi_panel_reset(struct dsi_panel *panel)
 	struct dsi_panel_reset_config *r_config = &panel->reset_config;
 	int i;
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	pr_err("debug for dsi_panel_reset\n");
-#endif /* OPLUS_FEATURE_DISPLAY */
-
 #if defined(CONFIG_PXLW_IRIS)
 	if (iris_is_dual_supported() && panel->is_secondary)
 		return rc;
@@ -458,10 +454,6 @@ static int dsi_panel_power_on(struct dsi_panel *panel)
 {
 	int rc = 0;
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	pr_err("debug for dsi_panel_power_on\n");
-#endif /* OPLUS_FEATURE_DISPLAY */
-
 	rc = dsi_pwr_enable_regulator(&panel->power_info, true);
 	if (rc) {
 		DSI_ERR("[%s] failed to enable vregs, rc=%d\n",
@@ -574,10 +566,6 @@ exit:
 static int dsi_panel_power_off(struct dsi_panel *panel)
 {
 	int rc = 0;
-
-#ifdef OPLUS_FEATURE_DISPLAY
-	pr_err("debug for dsi_panel_power_off\n");
-#endif /* OPLUS_FEATURE_DISPLAY */
 
 	if (gpio_is_valid(panel->reset_config.disp_en_gpio))
 		gpio_set_value(panel->reset_config.disp_en_gpio, 0);
@@ -5281,10 +5269,6 @@ int dsi_panel_set_nolp(struct dsi_panel *panel)
 		return -EINVAL;
 	}
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	pr_err("debug for dsi_panel_set_nolp\n");
-#endif /* OPLUS_FEATURE_DISPLAY */
-
 	mutex_lock(&panel->panel_lock);
 	if (!panel->panel_initialized)
 		goto exit;
@@ -5443,12 +5427,7 @@ int dsi_panel_send_qsync_on_dcs(struct dsi_panel *panel,
 
 	mutex_lock(&panel->panel_lock);
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	DSI_INFO("ctrl:%d qsync on\n", ctrl_idx);
-	SDE_ATRACE_INT("qsync_mode_cmd", 1);
-#else /* OPLUS_FEATURE_DISPLAY */
 	DSI_DEBUG("ctrl:%d qsync on\n", ctrl_idx);
-#endif /* OPLUS_FEATURE_DISPLAY */
 	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_QSYNC_ON);
 	if (rc)
 		DSI_ERR("[%s] failed to send DSI_CMD_SET_QSYNC_ON cmds rc=%d\n",
@@ -5477,13 +5456,7 @@ int dsi_panel_send_qsync_off_dcs(struct dsi_panel *panel,
 
 	mutex_lock(&panel->panel_lock);
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	DSI_INFO("ctrl:%d qsync off\n", ctrl_idx);
-	SDE_ATRACE_INT("qsync_mode_cmd", 0);
-	SDE_ATRACE_INT("oplus_adfr_qsync_mode_minfps_cmd", panel->cur_mode->timing.refresh_rate);
-#else /* OPLUS_FEATURE_DISPLAY */
 	DSI_DEBUG("ctrl:%d qsync off\n", ctrl_idx);
-#endif /* OPLUS_FEATURE_DISPLAY */
 	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_QSYNC_OFF);
 	if (rc)
 		DSI_ERR("[%s] failed to send DSI_CMD_SET_QSYNC_OFF cmds rc=%d\n",
@@ -5730,10 +5703,6 @@ int dsi_panel_enable(struct dsi_panel *panel)
 		return -EINVAL;
 	}
 
-
-#ifdef OPLUS_FEATURE_DISPLAY
-	pr_err("%s\n", __func__);
-#endif /* OPLUS_FEATURE_DISPLAY */
 	mutex_lock(&panel->panel_lock);
 
 #ifdef OPLUS_FEATURE_DISPLAY
@@ -5885,10 +5854,6 @@ int dsi_panel_disable(struct dsi_panel *panel)
 		DSI_ERR("invalid params\n");
 		return -EINVAL;
 	}
-
-#ifdef OPLUS_FEATURE_DISPLAY
-	pr_err("%s\n", __func__);
-#endif /* OPLUS_FEATURE_DISPLAY */
 
 #if defined(CONFIG_PXLW_IRIS)
 	if (iris_is_dual_supported() && panel->is_secondary) {

@@ -3605,14 +3605,6 @@ static void sde_encoder_underrun_callback(struct drm_encoder *drm_enc,
 	//SDE_DBG_CTRL("panic_underrun");
 
 	SDE_ATRACE_END("encoder_underrun_callback");
-
-#ifdef OPLUS_FEATURE_DISPLAY
-	SDE_MM_ERROR("DisplayDriverID@@422$$sde encoder underrun callback! Count=%d",
-			atomic_read(&phy_enc->underrun_cnt));
-	/*if (get_eng_version() == AGING) {
-		SDE_DBG_DUMP(SDE_DBG_BUILT_IN_ALL, "panic");
-	}*/
-#endif /* OPLUS_FEATURE_DISPLAY */
 }
 
 void sde_encoder_register_vblank_callback(struct drm_encoder *drm_enc,
@@ -4968,11 +4960,6 @@ int sde_encoder_prepare_for_kickoff(struct drm_encoder *drm_enc,
 			if (sde_enc->cur_master &&
 					sde_connector_is_qsync_updated(
 					sde_enc->cur_master->connector)) {
-#ifdef OPLUS_FEATURE_DISPLAY
-				if (oplus_adfr_is_support()) {
-					SDE_ATRACE_BEGIN("flush_qsync");
-				}
-#endif /* OPLUS_FEATURE_DISPLAY */
 				_helper_flush_qsync(phys);
 
 				if (is_cmd_mode)
@@ -4984,7 +4971,6 @@ int sde_encoder_prepare_for_kickoff(struct drm_encoder *drm_enc,
 				if (oplus_adfr_is_support()) {
 					if (sde_enc->disp_info.display_type == SDE_CONNECTOR_PRIMARY)
 						_sde_encoder_update_rsc_client(drm_enc, true);
-					SDE_ATRACE_END("flush_qsync");
 				}
 #endif /* OPLUS_FEATURE_DISPLAY */
 			}

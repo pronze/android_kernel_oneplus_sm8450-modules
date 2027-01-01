@@ -263,10 +263,6 @@ int dsi_display_set_backlight(struct drm_connector *connector,
 	if (dsi_display == NULL || dsi_display->panel == NULL)
 		return -EINVAL;
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	SDE_ATRACE_BEGIN("dsi_display_set_backlight");
-#endif /* OPLUS_FEATURE_DISPLAY */
-
 	panel = dsi_display->panel;
 
 	mutex_lock(&panel->panel_lock);
@@ -281,7 +277,6 @@ int dsi_display_set_backlight(struct drm_connector *connector,
 
 #ifdef OPLUS_FEATURE_DISPLAY
 	bl_lvl = oplus_panel_silence_backlight(panel, bl_lvl);
-	oplus_printf_backlight_log(dsi_display, bl_lvl);
 #endif /* OPLUS_FEATURE_DISPLAY */
 
 	panel->bl_config.bl_level = bl_lvl;
@@ -320,7 +315,6 @@ error:
 #ifdef OPLUS_FEATURE_DISPLAY
 	if (!rc)
 		oplus_panel_backlight_notifier(panel, (u32)bl_temp);
-	SDE_ATRACE_END("dsi_display_set_backlight");
 #endif /* OPLUS_FEATURE_DISPLAY */
 	return rc;
 }

@@ -205,8 +205,6 @@ static int sde_backlight_device_update_status(struct backlight_device *bd)
 	}
 
 #ifdef OPLUS_FEATURE_DISPLAY
-	SDE_ATRACE_BEGIN("sde_backlight_device_update_status");
-
 	if (oplus_adfr_is_support()) {
 		int qsync_propval = 0;
 
@@ -376,10 +374,6 @@ static int sde_backlight_device_update_status(struct backlight_device *bd)
 
 done:
 	sde_vm_unlock(sde_kms);
-
-#ifdef OPLUS_FEATURE_DISPLAY
-	SDE_ATRACE_END("sde_backlight_device_update_status");
-#endif /* OPLUS_FEATURE_DISPLAY */
 
 	return rc;
 }

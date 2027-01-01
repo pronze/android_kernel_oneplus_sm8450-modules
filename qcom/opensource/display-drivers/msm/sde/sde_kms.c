@@ -74,9 +74,6 @@
 #include "../oplus/oplus_display_private_api.h"
 #include "../oplus/oplus_adfr.h"
 #endif /* OPLUS_FEATURE_DISPLAY */
-#if IS_ENABLED(CONFIG_OPLUS_FEATURE_THEIA)
-#include <soc/oplus/dfr/theia_send_event.h> /* for theia_send_event etc */
-#endif
 
 /* defines for secure channel call */
 #define MEM_PROTECT_SD_CTRL_SWITCH 0x18
@@ -1182,12 +1179,6 @@ static void sde_kms_prepare_commit(struct msm_kms *kms,
 	rc = pm_runtime_get_sync(sde_kms->dev->dev);
 	if (rc < 0) {
 		SDE_ERROR("failed to enable power resources %d\n", rc);
-#ifdef OPLUS_FEATURE_DISPLAY
-		SDE_MM_ERROR("DisplayDriverID@@407$$failed to enable power resources %d\n", rc);
-#endif /* OPLUS_FEATURE_DISPLAY */
-#if IS_ENABLED(CONFIG_OPLUS_FEATURE_THEIA)
-		theia_send_event(THEIA_EVENT_HARDWARE_ERROR, THEIA_LOGINFO_KERNEL_LOG, current->pid, "failed to enable power resources");
-#endif
 		SDE_EVT32(rc, SDE_EVTLOG_ERROR);
 		goto end;
 	}
@@ -1579,17 +1570,13 @@ static void sde_kms_complete_commit(struct msm_kms *kms,
 #ifdef OPLUS_FEATURE_DISPLAY
 	if (oplus_adfr_is_support()) {
 		if (oplus_adfr_get_vsync_mode() == OPLUS_DOUBLE_TE_VSYNC) {
-			SDE_ATRACE_BEGIN("sde_kms_adfr_vsync_source_switch");
 			for_each_old_crtc_in_state(old_state, crtc, old_crtc_state, i) {
 				sde_kms_adfr_vsync_source_switch(kms, crtc);
 			}
-			SDE_ATRACE_END("sde_kms_adfr_vsync_source_switch");
 		} else if (oplus_adfr_get_vsync_mode() == OPLUS_EXTERNAL_TE_TP_VSYNC) {
-			SDE_ATRACE_BEGIN("sde_kms_adfr_vsync_switch");
 			for_each_old_crtc_in_state(old_state, crtc, old_crtc_state, i) {
 				sde_kms_adfr_vsync_switch(kms, crtc);
 			}
-			SDE_ATRACE_END("sde_kms_adfr_vsync_switch");
 		}
 	}
 #endif /* OPLUS_FEATURE_DISPLAY */

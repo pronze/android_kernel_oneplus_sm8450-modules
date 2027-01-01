@@ -17,11 +17,7 @@
 #ifdef OPLUS_FEATURE_DISPLAY
 #include "../oplus/oplus_adfr.h"
 #include "../oplus/oplus_display_panel_common.h"
-#include <soc/oplus/system/oplus_mm_kevent_fb.h>
 #endif /* OPLUS_FEATURE_DISPLAY */
-#if IS_ENABLED(CONFIG_OPLUS_FEATURE_THEIA)
-#include <soc/oplus/dfr/theia_send_event.h> /* for theia_send_event etc */
-#endif
 
 #ifdef OPLUS_FEATURE_DISPLAY_ONSCREENFINGERPRINT
 #include "../oplus/oplus_onscreenfingerprint.h"
@@ -1077,14 +1073,6 @@ static int _get_tearcheck_threshold(struct sde_encoder_phys *phys_enc)
 	qsync_mode = sde_connector_get_qsync_mode(conn);
 	threshold_lines = adjusted_threshold_lines = DEFAULT_TEARCHECK_SYNC_THRESH_START;
 
-#ifdef OPLUS_FEATURE_DISPLAY
-	if (oplus_adfr_is_support()) {
-		SDE_ATRACE_BEGIN("get_tearcheck_threshold");
-		SDE_ATRACE_INT("qsync_mode", qsync_mode);
-		SDE_ATRACE_INT("qsync_minfps", sde_connector_get_qsync_dynamic_min_fps(conn));
-	}
-#endif /* OPLUS_FEATURE_DISPLAY */
-
 	if (mode && (qsync_mode == SDE_RM_QSYNC_CONTINUOUS_MODE)) {
 		u32 qsync_min_fps = 0;
 		ktime_t qsync_time_ns;
@@ -1185,15 +1173,6 @@ static int _get_tearcheck_threshold(struct sde_encoder_phys *phys_enc)
 	}
 
 exit:
-
-#ifdef OPLUS_FEATURE_DISPLAY
-	if (oplus_adfr_is_support()) {
-		SDE_DEBUG_CMDENC(cmd_enc, "kVRR : qsync_mode %d, qsync_minfps %d, threshold_lines %d\n",
-			qsync_mode, sde_connector_get_qsync_dynamic_min_fps(conn), threshold_lines);
-		SDE_ATRACE_END("get_tearcheck_threshold");
-		SDE_ATRACE_INT("threshold_lines", threshold_lines);
-	}
-#endif /* OPLUS_FEATURE_DISPLAY */
 
 	return adjusted_threshold_lines;
 }
@@ -1856,12 +1835,6 @@ static int _sde_encoder_phys_cmd_handle_wr_ptr_timeout(
 		SDE_ERROR_CMDENC(cmd_enc,
 			"wr_ptr_irq wait failed, switch_te:%d\n", switch_te);
 		SDE_EVT32(DRMID(phys_enc->parent), switch_te, SDE_EVTLOG_ERROR);
-#ifdef OPLUS_FEATURE_DISPLAY
-		SDE_MM_ERROR("DisplayDriverID@@418$$wr_ptr_irq timeout failed, switch_te=%d\n", switch_te);
-#endif /* OPLUS_FEATURE_DISPLAY */
-#if IS_ENABLED(CONFIG_OPLUS_FEATURE_THEIA)
-		theia_send_event(THEIA_EVENT_PTR_TIMEOUT_HANG, THEIA_LOGINFO_KERNEL_LOG, current->pid, "wr_ptr_irq timeout failed");
-#endif
 
 		if (sde_encoder_phys_cmd_is_master(phys_enc) &&
 			atomic_add_unless(
